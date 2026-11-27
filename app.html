@@ -214,6 +214,384 @@ h1.neon{font-size:clamp(2rem,11vw,2.7rem);line-height:1.04}
 .gtabs::-webkit-scrollbar{display:none}
 .gtab{flex:1 0 auto;min-width:max-content;border:1px solid var(--cyan);background:rgba(0,229,255,.08);color:var(--cyan);border-radius:10px;padding:10px 12px;font-family:var(--head);font-weight:800;font-size:.72rem;letter-spacing:.06em;cursor:pointer}
 .gtab.on{background:var(--cyan);color:#021016}
+.nx-wrap .nx-app{
+    max-width:520px;
+    margin:auto;
+    min-height:100vh;
+    padding-bottom:85px;
+    overflow:hidden;
+}.nx-wrap .header{
+    height:62px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:0 18px;
+    background:#080f19;
+    border-bottom:1px solid var(--line);
+}.nx-wrap .brand{
+    font-size:14px;
+    font-weight:900;
+    letter-spacing:2px;
+}.nx-wrap .brand span{
+    color:var(--green);
+}.nx-wrap .status{
+    font-size:9px;
+    color:var(--green);
+    border:1px solid #087b50;
+    padding:7px 10px;
+    border-radius:20px;
+    background:#062319;
+    letter-spacing:1px;
+}.nx-wrap .tabs{
+    display:flex;
+    gap:8px;
+    padding:14px 15px;
+}.nx-wrap .tab{
+    flex:1;
+    padding:12px 5px;
+    border:1px solid var(--line);
+    border-radius:12px;
+    background:var(--panel);
+    color:var(--muted);
+    font-weight:bold;
+}.nx-wrap .tab.active{
+    background:var(--green);
+    color:#00170c;
+    border-color:var(--green);
+    box-shadow:0 0 20px #00ff7855;
+}.nx-wrap .nx-heading{
+    padding:8px 18px 15px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+}.nx-wrap .nx-heading h1{
+    color:var(--green);
+    font-size:21px;
+    letter-spacing:1px;
+}.nx-wrap .nx-season{
+    font-size:10px;
+    color:var(--muted);
+    text-align:right;
+}.nx-wrap .nx-card{
+    margin:0 15px 14px;
+    background:linear-gradient(145deg,#101d2c,#09111d);
+    border:1px solid var(--line);
+    border-radius:17px;
+    overflow:hidden;
+    box-shadow:0 10px 30px #0005;
+}.nx-wrap .nx-card-title{
+    font-size:12px;
+    font-weight:900;
+    letter-spacing:1.3px;
+    color:#a9bdce;
+    margin-bottom:15px;
+}.nx-wrap .nx-reactor{
+    height:340px;
+    position:relative;
+    background:
+        radial-gradient(circle at center,#06472e66,transparent 48%),
+        linear-gradient(145deg,#07111b,#09221e,#07111b);
+    overflow:hidden;
+}.nx-wrap .nx-grid{
+    position:absolute;
+    inset:0;
+    opacity:.25;
+    background-image:
+        linear-gradient(#1d5260 1px,transparent 1px),
+        linear-gradient(90deg,#1d5260 1px,transparent 1px);
+    background-size:28px 28px;
+    mask-image:linear-gradient(transparent,black 20%,black 80%,transparent);
+}.nx-wrap .nx-reactor-label{
+    position:absolute;
+    top:15px;
+    left:16px;
+    font-size:9px;
+    letter-spacing:2px;
+    color:#83a3b5;
+}.nx-wrap .nx-reactor-online{
+    position:absolute;
+    top:15px;
+    right:16px;
+    color:var(--green);
+    font-size:9px;
+    letter-spacing:1px;
+}.nx-wrap .nx-core-container{
+    position:absolute;
+    left:50%;
+    top:48%;
+    transform:translate(-50%,-50%);
+    width:190px;
+    height:190px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+}.nx-wrap .nx-core-glow{
+    position:absolute;
+    width:115px;
+    height:115px;
+    border-radius:50%;
+    background:#00ff78;
+    filter:blur(38px);
+    opacity:.55;
+    animation:glow 3s infinite alternate;
+}.nx-wrap .nx-orbit{
+    position:absolute;
+    inset:8px;
+    border:1px solid #00e5ff88;
+    border-radius:50%;
+    animation:rotate 12s linear infinite;
+}.nx-wrap .nx-orbit:before{
+    content:"";
+    position:absolute;
+    width:9px;
+    height:9px;
+    background:var(--cyan);
+    border-radius:50%;
+    box-shadow:0 0 15px var(--cyan);
+    top:20px;
+    left:30px;
+}.nx-wrap .nx-orbit.nx-two{
+    inset:23px;
+    border-color:#00ff7877;
+    border-style:dashed;
+    animation:rotate 17s linear infinite reverse;
+}.nx-wrap .nx-orbit.nx-three{
+    inset:-7px;
+    border-color:#a66cff66;
+    animation:rotate 25s linear infinite;
+}.nx-wrap .nx-core{
+    width:105px;
+    height:105px;
+    border-radius:50%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:
+        radial-gradient(circle at 30% 25%,#c6ffe0,#00ff78 40%,#008c4d 75%,#003c29);
+    color:#002514;
+    font-weight:1000;
+    font-size:18px;
+    letter-spacing:2px;
+    box-shadow:
+        0 0 25px #00ff78,
+        0 0 65px #00ff7877,
+        inset 0 0 20px #ffffff66;
+    z-index:2;
+}.nx-wrap .nx-machine-node{
+    position:absolute;
+    width:112px;
+    padding:10px 5px;
+    text-align:center;
+    background:#081522ee;
+    border:1px solid var(--cyan);
+    border-radius:12px;
+    box-shadow:0 0 15px #00e5ff22;
+    z-index:3;
+}.nx-wrap .nx-machine-node strong{
+    display:block;
+    font-size:10px;
+    letter-spacing:.5px;
+}.nx-wrap .nx-machine-node small{
+    font-size:9px;
+    color:#9bb6c7;
+}.nx-wrap .nx-machine-node.nx-locked{
+    opacity:.38;
+    border-color:#607083;
+}.nx-wrap .nx-node-1{top:60px;left:12px;}.nx-wrap .nx-node-2{top:60px;right:12px;}.nx-wrap .nx-node-3{bottom:24px;left:12px;}.nx-wrap .nx-node-4{bottom:24px;right:12px;}.nx-wrap .nx-reactor-footer{
+    position:absolute;
+    bottom:10px;
+    left:50%;
+    transform:translateX(-50%);
+    font-size:8px;
+    color:#7a9c9c;
+    letter-spacing:2px;
+    white-space:nowrap;
+}.nx-wrap .nx-energy{
+    padding:18px;
+}.nx-wrap .nx-energy-label{
+    color:var(--muted);
+    font-size:10px;
+    letter-spacing:2px;
+}.nx-wrap .nx-energy-number{
+    font-size:38px;
+    font-weight:1000;
+    color:var(--green);
+    margin-top:5px;
+    text-shadow:0 0 20px #00ff7844;
+}.nx-wrap .nx-energy-number small{
+    font-size:12px;
+    color:#8fa9b8;
+}.nx-wrap .nx-energy-today{
+    margin-top:13px;
+    display:flex;
+    justify-content:space-between;
+    font-size:10px;
+    color:var(--muted);
+}.nx-wrap .nx-progress{
+    height:9px;
+    background:#1b2a3c;
+    border-radius:20px;
+    margin:13px 0 8px;
+    overflow:hidden;
+}.nx-wrap .nx-progress span{
+    display:block;
+    height:100%;
+    width:62%;
+    background:linear-gradient(90deg,var(--green),var(--cyan));
+    box-shadow:0 0 15px var(--green);
+    border-radius:20px;
+}.nx-wrap .nx-progress-info{
+    display:flex;
+    justify-content:space-between;
+    font-size:10px;
+    color:var(--muted);
+}.nx-wrap .nx-stats{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:9px;
+    margin-top:15px;
+}.nx-wrap .nx-stat{
+    background:#101f30;
+    border:1px solid #263d51;
+    padding:12px;
+    border-radius:12px;
+}.nx-wrap .nx-stat strong{
+    display:block;
+    font-size:19px;
+    color:var(--cyan);
+    margin-bottom:5px;
+}.nx-wrap .nx-stat small{
+    color:var(--muted);
+    font-size:9px;
+}.nx-wrap .nx-rank-grid{
+    display:grid;
+    grid-template-columns:repeat(4,1fr);
+    gap:6px;
+}.nx-wrap .nx-rank{
+    padding:12px 2px;
+    text-align:center;
+    border-radius:10px;
+    background:#17253a;
+    color:#8ea3b6;
+    font-size:9px;
+    border:1px solid transparent;
+}.nx-wrap .nx-rank.nx-current{
+    background:linear-gradient(120deg,var(--green),var(--cyan));
+    color:#00160c;
+    font-weight:1000;
+    box-shadow:0 0 18px #00e5ff44;
+}.nx-wrap .nx-rank small{
+    display:block;
+    margin-top:5px;
+    font-size:8px;
+}.nx-wrap .nx-machine-row{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:13px 0;
+    border-top:1px solid #1e3043;
+    gap:10px;
+}.nx-wrap .nx-machine-row:first-of-type{
+    border-top:0;
+}.nx-wrap .nx-machine-name{
+    font-size:13px;
+}.nx-wrap .nx-machine-description{
+    color:var(--muted);
+    font-size:10px;
+    margin-top:5px;
+}.nx-wrap .nx-button{
+    border:1px solid #34516b;
+    background:#13243a;
+    padding:9px 12px;
+    color:#b9cddd;
+    border-radius:9px;
+    font-size:10px;
+    font-weight:bold;
+    white-space:nowrap;
+}.nx-wrap .nx-button.nx-locked{
+    opacity:.5;
+}.nx-wrap .nx-button.nx-price{
+    color:var(--gold);
+    border-color:#725c2a;
+}.nx-wrap .nx-sources{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:9px;
+}.nx-wrap .nx-source{
+    background:linear-gradient(145deg,#11243a,#0b1725);
+    border:1px solid #28445b;
+    border-radius:12px;
+    padding:13px;
+}.nx-wrap .nx-source h3{
+    font-size:11px;
+    margin-bottom:6px;
+}.nx-wrap .nx-source p{
+    color:var(--muted);
+    font-size:9px;
+    line-height:1.5;
+}.nx-wrap .nx-source strong{
+    display:block;
+    color:var(--green);
+    margin-top:10px;
+    font-size:12px;
+}.nx-wrap .nx-source.nx-disabled{
+    opacity:.45;
+}.nx-wrap .nx-row{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    padding:12px 0;
+    border-top:1px solid #1e3043;
+    font-size:12px;
+}.nx-wrap .nx-row:first-of-type{
+    border-top:0;
+}.nx-wrap .nx-score{
+    color:var(--green);
+    font-weight:900;
+}.nx-wrap .nx-muted{
+    color:var(--muted);
+    font-size:10px;
+}.nx-wrap .nx-notice{
+    margin:0 15px 15px;
+    padding:13px;
+    border:1px dashed #38526a;
+    border-radius:12px;
+    color:#9eb0bf;
+    font-size:10px;
+    line-height:1.6;
+    background:#080f18;
+}.nx-wrap .nx-bottom-nav{
+    position:fixed;
+    bottom:0;
+    left:50%;
+    transform:translateX(-50%);
+    width:min(520px,100%);
+    height:65px;
+    display:flex;
+    justify-content:space-around;
+    align-items:center;
+    background:#080e18f5;
+    border-top:1px solid var(--line);
+    z-index:10;
+    backdrop-filter:blur(12px);
+}.nx-wrap .nx-bottom-nav a{
+    text-decoration:none;
+    color:#8295a8;
+    font-size:10px;
+}.nx-wrap .nx-bottom-nav a.active{
+    color:var(--green);
+    font-weight:900;
+}@keyframes rotate{
+    to {transform:rotate(360deg);}
+}@keyframes glow{
+    from {opacity:.35;transform:scale(.85);}
+    to {opacity:.7;transform:scale(1.15);}
+}@media(min-width:520px){.nx-wrap .nx-reactor{height:370px;}
+}
+
+.nx-wrap{width:100%;max-width:100%;overflow:hidden;box-sizing:border-box}
+.nx-wrap .nx-app{width:100%;max-width:420px;margin:0 auto;box-sizing:border-box;position:relative;padding:0 2px}
+
 </style>
 <!-- SDK de Telegram WebApp -->
 
@@ -357,15 +735,312 @@ h1.neon{font-size:clamp(2rem,11vw,2.7rem);line-height:1.04}
     <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px"><span class="muted">Tu mejor marca: <b id="shBest" style="color:var(--text)">0</b></span><button class="btn-mini" id="shOpen" style="padding:11px 18px">▶ Jugar</button></div>
   </section>
 </section>
-<div id="genesisPanel" class="gn-wrap" style="display:none">
-<div class="gn-heading"><h1>GENESIS</h1><div class="gn-season">SEASON 01 · NOVIEMBRE</div></div>
-<section class="gn-card gn-station"><div class="gn-station-head">ESTACIÓN GENESIS // 01</div><div class="gn-station-state">● ONLINE</div><div class="gn-machine gn-m1"><b>◉ EXTRACTOR</b><small>NIVEL 1 · ACTIVO</small></div><div class="gn-machine gn-m2"><b>◉ REACTOR</b><small>NIVEL 2 · ACTIVO</small></div><div class="gn-machine gn-m3 gn-locked"><b>QUANTUM</b><small>🔒 RANGO ELITE</small></div><div class="gn-machine gn-m4 gn-locked"><b>OVERDRIVE</b><small>🔒 RANGO LEGEND</small></div><div class="gn-core-wrap"><div class="gn-core-glow"></div><div class="gn-ring"></div><div class="gn-ring gn-r2"></div><div class="gn-core">CORE</div></div><div class="gn-station-foot">ENERGY SYSTEM · SYNCHRONIZED</div></section>
-<section class="gn-card gn-energy"><div class="gn-eyebrow">GENESIS ENERGY</div><div class="gn-energy-row"><div class="gn-amount">1.240</div><div class="gn-delta">+90 ESTA SEMANA</div></div><div class="gn-progress"><span></span></div><div class="gn-progress-meta"><span>PIONEER · RANGO ACTUAL</span><span>760 para ELITE</span></div></section>
-<section class="gn-card gn-section"><h2 class="gn-section-title">MÁQUINAS Y MEJORAS</h2><div class="gn-machine-row"><div><div class="gn-machine-name">Energy Extractor</div><div class="gn-machine-desc">Nivel 1 · Estación activa</div></div><button class="gn-action">MEJORADO</button></div><div class="gn-machine-row"><div><div class="gn-machine-name">Quantum Reactor</div><div class="gn-machine-desc">Se desbloquea al alcanzar Elite</div></div><button class="gn-action gn-buy">2.400 XL</button></div><div class="gn-machine-row"><div><div class="gn-machine-name">Genesis Overdrive</div><div class="gn-machine-desc">Requiere rango Legend</div></div><button class="gn-action" disabled>BLOQUEADO</button></div></section>
-<section class="gn-card gn-section"><h2 class="gn-section-title">TU PROGRESO GENESIS</h2><div class="gn-rank-grid"><div class="gn-rank">INITIATE<small>Completado</small></div><div class="gn-rank gn-current">PIONEER<small>Rango actual</small></div><div class="gn-rank">ELITE<small>2.000 energía</small></div><div class="gn-rank">LEGEND<small>5.000 energía</small></div></div></section>
-<section class="gn-card gn-section"><h2 class="gn-section-title">OBTENER ENERGÍA · ACTIVIDADES</h2><p style="margin:6px 0 0;color:#8fa1b5;font-size:13px">Próximamente: partidas válidas, check-in, misiones y referidos darán energía desde el servidor.</p></section>
-<section class="gn-card gn-section"><h2 class="gn-section-title">RANKING GENESIS · TEMPORADA 01</h2><div class="gn-leader"><div><span class="gn-place">01</span>TÚ</div><div class="gn-score">1.240</div></div><div class="gn-leader"><div><span class="gn-place">02</span>Jugador 2</div><div class="gn-score">980</div></div><div class="gn-leader"><div><span class="gn-place">03</span>Jugador 3</div><div class="gn-score">845</div></div></section>
-<section class="gn-card gn-section"><h2 class="gn-section-title">ACTIVIDAD RECIENTE</h2><div><div class="gn-history"><span>Partida válida · Match &amp; Synth</span><small>+30 GEN</small></div><div class="gn-history"><span>Check-in diario</span><small>+10 GEN</small></div><div class="gn-history"><span>Misión completada</span><small>+50 GEN</small></div></div></section><div class="gn-notice"><b>AVISO:</b> Genesis Energy es una unidad interna de participación. No es un token, no tiene valor monetario, no se puede cambiar por dinero y no garantiza una futura asignación de $XLABS.</div>
+<div id="genesisPanel" class="nx-wrap" style="display:none"><div class="nx-app"><div class="nx-heading">
+    <h1>GENESIS NEXUS</h1>
+    <div class="nx-season">
+        TEMPORADA 01<br>
+        NOVIEMBRE
+    </div>
+</div>
+
+
+
+<section class="nx-card nx-reactor">
+
+    <div class="nx-grid"></div>
+
+    <div class="nx-reactor-label">
+        NÚCLEO DE ENERGÍA GENESIS // 001
+    </div>
+
+    <div class="nx-reactor-online">
+        ● SISTEMA EN LÍNEA
+    </div>
+
+    <div class="nx-machine-node nx-node-1">
+        <strong>EXTRACTOR DE ENERGÍA</strong>
+        <small>NIVEL 01 · ACTIVO</small>
+    </div>
+
+    <div class="nx-machine-node nx-node-2">
+        <strong>REACTOR GENESIS</strong>
+        <small>NIVEL 02 · ACTIVO</small>
+    </div>
+
+    <div class="nx-machine-node nx-node-3 nx-locked">
+        <strong>NÚCLEO CUÁNTICO</strong>
+        <small>🔒 REQUIERE ELITE</small>
+    </div>
+
+    <div class="nx-machine-node nx-node-4 nx-locked">
+        <strong>SOBRECARGA</strong>
+        <small>🔒 REQUIERE LEGEND</small>
+    </div>
+
+    <div class="nx-core-container">
+        <div class="nx-core-glow"></div>
+        <div class="nx-orbit"></div>
+        <div class="nx-orbit nx-two"></div>
+        <div class="nx-orbit nx-three"></div>
+        <div class="nx-core">NÚCLEO</div>
+    </div>
+
+    <div class="nx-reactor-footer">
+        RED DE ENERGÍA XINERGY · SINCRONIZADA
+    </div>
+
+</section>
+
+
+
+<section class="nx-card nx-energy">
+
+    <div class="nx-energy-label">GENESIS ENERGY</div>
+
+    <div class="nx-energy-number">
+        1.240 <small>GEN</small>
+    </div>
+
+    <div class="nx-energy-today">
+        <span>ENERGÍA DIARIA</span>
+        <span>70 / 150 GEN</span>
+    </div>
+
+    <div class="nx-progress">
+        <span></span>
+    </div>
+
+    <div class="nx-progress-info">
+        <span>PIONERO · RANGO ACTUAL</span>
+        <span>760 PARA ELITE</span>
+    </div>
+
+    <div class="nx-stats">
+
+        <div class="nx-stat">
+            <strong>90</strong>
+            <small>ENERGÍA ESTA SEMANA</small>
+        </div>
+
+        <div class="nx-stat">
+            <strong>12</strong>
+            <small>ACTIVIDADES VALIDADAS</small>
+        </div>
+
+    </div>
+
+</section>
+
+
+
+<section class="nx-card">
+
+    <h2 class="nx-card-title">MÁQUINAS GENESIS</h2>
+
+    <div class="nx-machine-row">
+        <div>
+            <div class="nx-machine-name">Extractor de energía</div>
+            <div class="nx-machine-description">
+                Nivel 01 · Operativo
+            </div>
+        </div>
+        <button class="nx-button">MEJORADO</button>
+    </div>
+
+    <div class="nx-machine-row">
+        <div>
+            <div class="nx-machine-name">Reactor cuántico</div>
+            <div class="nx-machine-description">
+                Requiere rango Elite
+            </div>
+        </div>
+        <button class="nx-button nx-price">2.400 XL</button>
+    </div>
+
+    <div class="nx-machine-row">
+        <div>
+            <div class="nx-machine-name">Sobrecarga Genesis</div>
+            <div class="nx-machine-description">
+                Requiere rango Legend
+            </div>
+        </div>
+        <button class="nx-button nx-locked">BLOQUEADO</button>
+    </div>
+
+    <p class="nx-muted">
+        Las máquinas se compran con Monedas XL.
+        Genesis Energy no se utiliza como moneda de compra.
+    </p>
+
+</section>
+
+
+
+<section class="nx-card">
+
+    <h2 class="nx-card-title">PROGRESIÓN DE RANGO GENESIS</h2>
+
+    <div class="nx-rank-grid">
+
+        <div class="nx-rank">
+            INITIATE
+            <small>0 GEN</small>
+        </div>
+
+        <div class="nx-rank nx-current">
+            PIONEER
+            <small>500 GEN</small>
+        </div>
+
+        <div class="nx-rank">
+            ELITE
+            <small>2.000 GEN</small>
+        </div>
+
+        <div class="nx-rank">
+            LEGEND
+            <small>5.000 GEN</small>
+        </div>
+
+    </div>
+
+</section>
+
+
+
+<section class="nx-card">
+
+    <h2 class="nx-card-title">FUENTES DE ENERGÍA</h2>
+
+    <div class="nx-sources">
+
+        <div class="nx-source">
+            <h3>◈ MATCH & SYNTH</h3>
+            <p>
+                Partida válida dentro del ranking.
+                Máximo 5 partidas diarias.
+            </p>
+            <strong>+10 GEN</strong>
+        </div>
+
+        <div class="nx-source">
+            <h3>✦ CHECK-IN DIARIO</h3>
+            <p>
+                Registro diario validado
+                por el servidor.
+            </p>
+            <strong>+10 GEN</strong>
+        </div>
+
+        <div class="nx-source">
+            <h3>⬡ MISIONES GENESIS</h3>
+            <p>
+                Misiones completadas
+                y verificadas.
+            </p>
+            <strong>+50 GEN</strong>
+        </div>
+
+        <div class="nx-source">
+            <h3>⌖ RED DE REFERIDOS</h3>
+            <p>
+                Invitado que completa
+                su primera partida válida.
+            </p>
+            <strong>+50 GEN</strong>
+        </div>
+
+        <div class="nx-source nx-disabled">
+            <h3>⚡ X-SHOOTER</h3>
+            <p>
+                Pendiente de validación
+                de partidas.
+            </p>
+            <strong>PRÓXIMAMENTE</strong>
+        </div>
+
+    </div>
+
+    <div>
+        LÍMITE DIARIO GLOBAL: <b>150 GEN</b>
+    </div>
+
+</section>
+
+
+
+<section class="nx-card">
+
+    <h2 class="nx-card-title">RANKING GENESIS DE TEMPORADA</h2>
+
+    <div class="nx-row">
+        <span>01 · TÚ</span>
+        <span class="nx-score">1.240 GEN</span>
+    </div>
+
+    <div class="nx-row">
+        <span>02 · Jugador 2</span>
+        <span class="nx-score">980 GEN</span>
+    </div>
+
+    <div class="nx-row">
+        <span>03 · Jugador 3</span>
+        <span class="nx-score">845 GEN</span>
+    </div>
+
+    <p class="nx-muted">
+        Clasificación mensual independiente del ranking de juegos.
+    </p>
+
+</section>
+
+
+
+<section class="nx-card">
+
+    <h2 class="nx-card-title">REGISTRO DE ACTIVIDAD GENESIS</h2>
+
+    <div class="nx-row">
+        <span>Match & Synth · Validada</span>
+        <span class="nx-score">+10</span>
+    </div>
+
+    <div class="nx-row">
+        <span>Check-in diario</span>
+        <span class="nx-score">+10</span>
+    </div>
+
+    <div class="nx-row">
+        <span>Misión Genesis</span>
+        <span class="nx-score">+50</span>
+    </div>
+
+    <div class="nx-row">
+        <span>Referido validado</span>
+        <span class="nx-score">+50</span>
+    </div>
+
+</section>
+
+
+
+<div class="nx-notice">
+
+    <b>AVISO DEL PROTOCOLO GENESIS</b><br><br>
+
+    Genesis Energy es una unidad interna de participación
+    dentro del ecosistema Xinergy Labs.
+
+    No es un token, no tiene valor monetario,
+    no puede intercambiarse por dinero y no garantiza
+    una futura asignación de $XLABS.
+
+    Las recompensas se validan exclusivamente
+    mediante el servidor.
+
+</div>
+
+</div>
 </div>
 </div>
 <section class="card" id="rankCard">
@@ -1157,5 +1832,17 @@ h1.neon{font-size:clamp(2rem,11vw,2.7rem);line-height:1.04}
 })();
 </script>
 
+<script>
+/* Genesis: textos en inglés si el idioma de Telegram es inglés */
+(function(){
+  var c=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initDataUnsafe&&Telegram.WebApp.initDataUnsafe.user&&Telegram.WebApp.initDataUnsafe.user.language_code)||navigator.language||"es";
+  if(!/^en/i.test(c))return;
+  var D={"GENESIS NEXUS": "GENESIS NEXUS", "TEMPORADA 01": "SEASON 01", "NOVIEMBRE": "NOVEMBER", "NÚCLEO DE ENERGÍA GENESIS // 001": "GENESIS ENERGY CORE // 001", "● SISTEMA EN LÍNEA": "● SYSTEM ONLINE", "EXTRACTOR DE ENERGÍA": "ENERGY EXTRACTOR", "NIVEL 01 · ACTIVO": "LEVEL 01 · ACTIVE", "REACTOR GENESIS": "GENESIS REACTOR", "NIVEL 02 · ACTIVO": "LEVEL 02 · ACTIVE", "NÚCLEO CUÁNTICO": "QUANTUM CORE", "🔒 REQUIERE ELITE": "🔒 ELITE REQUIRED", "SOBRECARGA": "OVERDRIVE", "🔒 REQUIERE LEGEND": "🔒 LEGEND REQUIRED", "NÚCLEO": "CORE", "RED DE ENERGÍA XINERGY · SINCRONIZADA": "XINERGY ENERGY NETWORK · SYNCHRONIZED", "GENESIS ENERGY": "GENESIS ENERGY", "1.240": "1,240", "GEN": "GEN", "ENERGÍA DIARIA": "DAILY ENERGY", "70 / 150 GEN": "70 / 150 GEN", "PIONERO · RANGO ACTUAL": "PIONEER · CURRENT RANK", "760 PARA ELITE": "760 TO ELITE", "90": "90", "ENERGÍA ESTA SEMANA": "ENERGY THIS WEEK", "12": "12", "ACTIVIDADES VALIDADAS": "VALIDATED ACTIVITIES", "MÁQUINAS GENESIS": "GENESIS MACHINERY", "Extractor de energía": "Energy Extractor", "Nivel 01 · Operativo": "Level 01 · Operational", "MEJORADO": "UPGRADED", "Reactor cuántico": "Quantum Reactor", "Requiere rango Elite": "Requires Elite rank", "2.400 XL": "2,400 XL", "Sobrecarga Genesis": "Genesis Overdrive", "Requiere rango Legend": "Requires Legend rank", "BLOQUEADO": "LOCKED", "Las máquinas se compran con Monedas XL. Genesis Energy no se utiliza como moneda de compra.": "Machines are bought with XL Coins. Genesis Energy is not used as a purchase currency.", "PROGRESIÓN DE RANGO GENESIS": "GENESIS RANK PROGRESSION", "INITIATE": "INITIATE", "PIONEER": "PIONEER", "ELITE": "ELITE", "LEGEND": "LEGEND", "0 GEN": "0 GEN", "500 GEN": "500 GEN", "2.000 GEN": "2,000 GEN", "5.000 GEN": "5,000 GEN", "FUENTES DE ENERGÍA": "ENERGY SOURCES", "◈ MATCH & SYNTH": "◈ MATCH & SYNTH", "Partida válida dentro del ranking. Máximo 5 partidas diarias.": "Valid match inside the ranking. Maximum 5 matches per day.", "+10 GEN": "+10 GEN", "✦ CHECK-IN DIARIO": "✦ DAILY CHECK-IN", "Registro diario validado por el servidor.": "Daily record validated by the server.", "⬡ MISIONES GENESIS": "⬡ GENESIS MISSIONS", "Misiones completadas y verificadas.": "Completed and verified missions.", "+50 GEN": "+50 GEN", "⌖ RED DE REFERIDOS": "⌖ REFERRAL NETWORK", "Invitado que completa su primera partida válida.": "Invitee who completes their first valid match.", "⚡ X-SHOOTER": "⚡ X-SHOOTER", "Pendiente de validación de partidas.": "Pending match validation.", "PRÓXIMAMENTE": "COMING SOON", "LÍMITE DIARIO GLOBAL:": "GLOBAL DAILY LIMIT:", "150 GEN": "150 GEN", "RANKING GENESIS DE TEMPORADA": "GENESIS SEASON RANKING", "01 · TÚ": "01 · YOU", "02 · Jugador 2": "02 · Player 2", "03 · Jugador 3": "03 · Player 3", "1.240 GEN": "1,240 GEN", "980 GEN": "980 GEN", "845 GEN": "845 GEN", "Clasificación mensual independiente del ranking de juegos.": "Monthly ranking, independent from the games ranking.", "REGISTRO DE ACTIVIDAD GENESIS": "GENESIS ACTIVITY LOG", "Match & Synth · Validada": "Match & Synth · Validated", "+10": "+10", "Check-in diario": "Daily Check-in", "Misión Genesis": "Genesis Mission", "+50": "+50", "Referido validado": "Referral Validated", "AVISO DEL PROTOCOLO GENESIS": "GENESIS PROTOCOL NOTICE", "Genesis Energy es una unidad interna de participación dentro del ecosistema Xinergy Labs. No es un token, no tiene valor monetario, no puede intercambiarse por dinero y no garantiza una futura asignación de $XLABS. Las recompensas se validan exclusivamente mediante el servidor.": "Genesis Energy is an internal participation unit within the Xinergy Labs ecosystem. It is not a token, has no monetary value, cannot be exchanged for money and does not guarantee any future allocation of $XLABS. Rewards are validated exclusively by the server."};
+  var root=document.getElementById("genesisPanel");if(!root)return;
+  var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null),n;
+  while((n=w.nextNode())){var k=n.nodeValue.replace(/\s+/g," ").trim();if(k&&Object.prototype.hasOwnProperty.call(D,k))n.nodeValue=n.nodeValue.replace(n.nodeValue.trim(),D[k]);}
+  document.documentElement.lang="en";
+})();
+</script>
 </body>
 </html>
