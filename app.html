@@ -1215,6 +1215,74 @@ h1.neon{font-size:clamp(2rem,11vw,2.7rem);line-height:1.04}
     }
     return r.data;
   }
+  // ---- Genesis: datos reales desde el servidor ----
+  var GN_EN=/^en/i.test((tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user&&tg.initDataUnsafe.user.language_code)||navigator.language||'es');
+  var GN_RANK_IX={INITIATE:0,PIONEER:1,ELITE:2,LEGEND:3};
+  var GN_SRC={checkin:GN_EN?'Daily check-in':'Check-in diario',match:GN_EN?'Match & Synth · Validated':'Match & Synth · Validada',mission:GN_EN?'Genesis Mission':'Misión Genesis',referral:GN_EN?'Referral validated':'Referido validado'};
+  var GN_ROWNAME={energy_extractor:['ENERGY EXTRACTOR','EXTRACTOR DE ENERGÍA'],quantum_reactor:['QUANTUM REACTOR','REACTOR CUÁNTICO'],genesis_overdrive:['GENESIS OVERDRIVE','SOBRECARGA GENESIS'],nexus_core:['NEXUS CORE']};
+  function gnFmt(n){return String(Math.round(Number(n||0))).replace(/\B(?=(\d{3})+(?!\d))/g,GN_EN?',':'.');}
+  function gnPanel(){return document.getElementById('genesisPanel');}
+  function gnPaint(g){
+    var p=gnPanel(); if(!p||!g) return;
+    var q=function(s){return p.querySelectorAll(s);};
+    var en=q('.nx-energy-number')[0]; if(en) en.textContent=gnFmt(g.lifetime);
+    var prog=q('.nx-progress-info');
+    if(prog[0]) prog[0].textContent=gnFmt(g.today)+' / '+gnFmt(g.cap)+' GEN';
+    if(prog[1]) prog[1].textContent=g.next?((GN_EN?'Next: ':'Siguiente: ')+gnFmt(g.next.need)+' GEN · '+g.next.rank):(GN_EN?'Max rank':'Rango máximo');
+    var ix=GN_RANK_IX[g.rank]||0;
+    q('.nx-rank').forEach(function(el,i){el.classList.toggle('nx-current',i===ix);el.classList.toggle('nx-locked',i>ix);});
+    var rows=[].slice.call(q('.nx-machine-row'));
+    if(!rows.some(function(r){return /NEXUS/i.test(r.textContent);}) && rows.length){
+      var c=rows[rows.length-1].cloneNode(true); c.innerHTML=c.innerHTML.replace(/Sobrecarga Genesis|Genesis Overdrive/g,'NEXUS CORE'); rows[rows.length-1].parentNode.appendChild(c); rows.push(c);
+    }
+    g.machines.forEach(function(m){
+      var names=GN_ROWNAME[m.id]||[]; if(!names.length) return;
+      var row=rows.filter(function(r){var t=r.textContent.replace(/\s+/g,' ').trim().toUpperCase();return names.some(function(n){return t.indexOf(n)===0;});})[0];
+      if(!row) return;
+      var btn=row.querySelector('.nx-button'); if(!btn) return;
+      var lbl=m.locked?(GN_EN?'Locked':'Bloqueado'):(m.next_price===null?(GN_EN?'MAX':'MÁXIMO'):(GN_EN?'Upgrade ':'Mejorar ')+gnFmt(m.next_price)+' XL');
+      btn.textContent=lbl; btn.classList.toggle('nx-locked',!!m.locked||m.next_price===null);
+      btn.disabled=!!m.locked||m.next_price===null;
+      btn.onclick=function(){gnBuy(m.id);};
+    });
+  }
+  function gnBuy(id){
+    call('genesis_buy',{machine_id:id}).then(function(d){
+      var r=(d&&d.result)||{};
+      if(r.ok) showToast(GN_EN?'Machine upgraded ✓':'Máquina mejorada ✓');
+      else if(r.reason==='funds') showToast(GN_EN?'Not enough XL Coins.':'No tienes suficientes Monedas XL.',3500);
+      else if(r.reason==='rank') showToast(GN_EN?'You need a higher rank.':'Necesitas un rango superior.',3500);
+      else if(r.reason==='requires_machine') showToast(GN_EN?'Upgrade the previous machine first.':'Mejora primero la máquina anterior.',3500);
+      else if(r.reason==='max_level') showToast(GN_EN?'Already at max level.':'Ya está al nivel máximo.',3000);
+      else showToast(GN_EN?'Could not complete the purchase.':'No se pudo completar la compra.',3500);
+      gnLoad();
+    }).catch(function(e){showToast(e.message,4000);});
+  }
+  function gnPaintRanking(rk){
+    var p=gnPanel(); if(!p||!rk) return;
+    var sec=[].slice.call(p.querySelectorAll('section')).filter(function(s){var h=s.querySelector('.nx-card-title');return h&&/RANKING/i.test(h.textContent);})[0];
+    if(!sec) return;
+    [].slice.call(sec.querySelectorAll('.nx-row')).forEach(function(row,i){
+      var e=rk.seasonTop[i], left=row.firstElementChild, right=row.querySelector('.nx-score');
+      if(left) left.textContent=String(i+1).padStart(2,'0')+' · '+(e?(e.me?(GN_EN?'YOU':'TÚ'):e.name):'—');
+      if(right) right.textContent=(e?gnFmt(e.season):'0')+' GEN';
+    });
+  }
+  function gnPaintHistory(hist){
+    var p=gnPanel(); if(!p||!hist) return;
+    var sec=[].slice.call(p.querySelectorAll('section')).filter(function(s){var h=s.querySelector('.nx-card-title');return h&&/REGISTRO|ACTIVITY/i.test(h.textContent);})[0];
+    if(!sec) return;
+    [].slice.call(sec.querySelectorAll('.nx-row')).forEach(function(row,i){
+      var e=hist[i], left=row.firstElementChild, right=row.querySelector('.nx-score');
+      if(left) left.textContent=e?(GN_SRC[e.source]||e.source):'—';
+      if(right) right.textContent=e?('+'+gnFmt(e.amount)):'';
+    });
+  }
+  function gnLoad(){
+    call('genesis_get').then(function(d){var g=d&&d.genesis; gnPaint(g); gnPaintHistory(g&&g.history);}).catch(function(e){console.error('GN_GET',e&&e.message,e&&e.stack);});
+    call('genesis_ranking').then(function(d){gnPaintRanking(d&&d.genesis);}).catch(function(){});
+  }
+  window.gnLoad=gnLoad;
 
   var captchaWidget=null,captchaTries=0,termsVersion='';
   $('btnRules').addEventListener('click',function(){var b=$('rulesBox');var open=b.style.display==='none';b.style.display=open?'':'none';this.textContent=open?'Ocultar las reglas':'Leer las reglas';});
@@ -1802,6 +1870,7 @@ h1.neon{font-size:clamp(2rem,11vw,2.7rem);line-height:1.04}
     var show={match:'msCard',shooter:'shCard',genesis:'genesisPanel'}[which];
     ['msCard','shCard','genesisPanel'].forEach(function(id){var el=document.getElementById(id);if(el)el.style.display=(id===show)?'':'none';});
     ['tabMatch','tabShooter','tabGenesis'].forEach(function(id){var b=document.getElementById(id);if(b)b.classList.toggle('on',id===({match:'tabMatch',shooter:'tabShooter',genesis:'tabGenesis'})[which]);});
+    if(which==='genesis'&&window.gnLoad)window.gnLoad();
   }
   document.getElementById('tabMatch').addEventListener('click',function(){xlShowGame('match');});
   document.getElementById('tabShooter').addEventListener('click',function(){xlShowGame('shooter');});
