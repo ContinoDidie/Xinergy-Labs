@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>X-REFLEX 2.0 — NEURAL COMBAT | Xinergy Labs</title>
+<style>
+  :root {
+    --bg: #050A08;
+    --panel: rgba(11, 20, 16, 0.88);
+    --border: rgba(0, 255, 102, 0.18);
+    --green: #00FF66;
+    --cyan: #00E5FF;
+    --gold: #FFD447;
+    --red: #FF405C;
+    --text: #F2FBF7;
+    --muted: #7FA393;
+    --font-display: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 100%; height: 100%; overflow-x: hidden; background-color: var(--bg); color: var(--text); font-family: var(--font-display);
+    background-image:
+      radial-gradient(circle at 50% 0%, rgba(0, 255, 102, 0.12), transparent 60%),
+      linear-gradient(rgba(0, 255, 102, 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0, 255, 102, 0.03) 1px, transparent 1px);
+    background-size: 100% 100%, 28px 28px, 28px 28px;
+  }
+  .app-container {
+    width: 100%; max-width: 390px; min-height: 100vh; margin: 0 auto;
+    padding: 12px 14px calc(16px + env(safe-area-inset-bottom, 0px));
+    display: flex; flex-direction: column; gap: 10px; position: relative;
+  }
+  header { text-align: center; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+  .logo { font-size: 1.55rem; font-weight: 900; letter-spacing: 0.14em; color: var(--green); text-shadow: 0 0 12px rgba(0, 255, 102, 0.5); line-height: 1.1; }
+  .subtitle { font-size: 0.68rem; letter-spacing: 0.24em; color: var(--cyan); font-weight: 700; margin-top: 2px; }
+  .hud-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .hud-box { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 6px 4px; text-align: center; transition: transform 0.15s, box-shadow 0.2s, border-color 0.2s; }
+  .hud-box.combo-flash { transform: scale(1.06); border-color: var(--cyan); box-shadow: 0 0 16px rgba(0, 229, 255, 0.45); }
+  .hud-box.combo-flash-gold { transform: scale(1.08); border-color: var(--gold); box-shadow: 0 0 20px rgba(255, 212, 71, 0.55); }
+  .hud-label { font-size: 0.6rem; color: var(--muted); letter-spacing: 0.08em; text-transform: uppercase; }
+  .hud-val { font-size: 1.05rem; font-weight: 800; margin-top: 1px; font-variant-numeric: tabular-nums; }
+  .val-score { color: var(--green); }
+  .val-combo { color: var(--cyan); }
+  .val-time { color: var(--text); }
+  .val-record { color: var(--gold); }
+  .status-panel { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 8px 12px; display: flex; flex-direction: column; gap: 7px; }
+  .mission-row { display: flex; justify-content: space-between; align-items: center; font-size: 0.74rem; }
+  .mission-title { color: var(--text); font-weight: 600; }
+  .mission-status { color: var(--green); font-weight: 800; }
+  .progress-track { width: 100%; height: 6px; background: rgba(255, 255, 255, 0.08); border-radius: 99px; overflow: hidden; }
+  .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--green), var(--cyan)); transition: width 0.2s ease-out; }
+  .boss-bar-wrap { display: none; flex-direction: column; gap: 5px; padding-top: 6px; border-top: 1px dashed rgba(255, 212, 71, 0.35); }
+  .boss-bar-wrap.active { display: flex; }
+  .boss-header { display: flex; justify-content: space-between; align-items: center; font-size: 0.7rem; font-weight: 900; color: var(--gold); letter-spacing: 0.08em; }
+  .boss-pips { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+  .boss-pip { height: 8px; border-radius: 4px; background: var(--gold); box-shadow: 0 0 8px rgba(255, 212, 71, 0.55); transition: transform 0.2s, background 0.2s, opacity 0.2s, box-shadow 0.2s; }
+  .boss-pip.hit { background: rgba(255, 255, 255, 0.1); box-shadow: none; transform: scaleY(0.65); opacity: 0.45; }
+  .arena-wrap { position: relative; width: 100%; height: 360px; background: radial-gradient(circle at center, rgba(0, 255, 102, 0.05) 0%, rgba(5, 10, 8, 0.95) 100%); border: 1.5px solid var(--border); border-radius: 16px; overflow: hidden; touch-action: manipulation; box-shadow: inset 0 0 25px rgba(0, 0, 0, 0.8); transition: border-color 0.25s, box-shadow 0.25s; }
+  .arena-wrap.boss-mode { border-color: var(--gold); box-shadow: inset 0 0 28px rgba(255, 212, 71, 0.16), 0 0 18px rgba(255, 212, 71, 0.25); }
+  .arena-wrap.combo-pulse { box-shadow: inset 0 0 32px rgba(0, 229, 255, 0.22); }
+  .arena-wrap.shake { animation: shakeAnim 0.28s cubic-bezier(.36,.07,.19,.97) both; }
+  @keyframes shakeAnim {
+    10%, 90% { transform: translate3d(-2px, 0, 0); }
+    20%, 80% { transform: translate3d(3px, 0, 0); }
+    30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+    40%, 60% { transform: translate3d(4px, 0, 0); }
+  }
+  .target { position: absolute; border-radius: 50%; transform: translate(-50%, -50%) scale(0); animation: popIn 0.14s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; cursor: pointer; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 0.75rem; }
+  .target::after { content: ''; position: absolute; inset: 4px; border-radius: 50%; border: 1.5px solid rgba(255, 255, 255, 0.5); }
+  @keyframes popIn { to { transform: translate(-50%, -50%) scale(1); } }
+  .t-green { background: radial-gradient(circle, #80ffb3 0%, var(--green) 70%); box-shadow: 0 0 16px rgba(0, 255, 102, 0.65); color: #021a0b; }
+  .t-blue { background: radial-gradient(circle, #99f3ff 0%, var(--cyan) 70%); box-shadow: 0 0 18px rgba(0, 229, 255, 0.75); color: #001f24; }
+  .t-gold { background: radial-gradient(circle, #fff0b3 0%, var(--gold) 70%); box-shadow: 0 0 20px rgba(255, 212, 71, 0.85); color: #291d00; }
+  .t-boss { background: radial-gradient(circle, #ffffff 0%, var(--gold) 58%, #ff8c00 100%); box-shadow: 0 0 28px var(--gold), inset 0 0 10px #fff; color: #1f1400; border: 2px solid #fff; animation: popIn 0.14s forwards, pulseBoss 0.45s infinite alternate; }
+  @keyframes pulseBoss { from { box-shadow: 0 0 16px var(--gold); } to { box-shadow: 0 0 34px var(--gold), 0 0 12px #fff; } }
+  .t-red { background: radial-gradient(circle, #ff99a8 0%, var(--red) 70%); box-shadow: 0 0 18px rgba(255, 64, 92, 0.75); color: #2b0007; }
+  .float-txt { position: absolute; font-weight: 900; font-size: 0.95rem; pointer-events: none; transform: translate(-50%, -50%); animation: floatUp 0.65s ease-out forwards; z-index: 20; text-shadow: 0 2px 6px rgba(0,0,0,0.9); }
+  @keyframes floatUp {
+    0% { opacity: 1; transform: translate(-50%, -50%) scale(0.9); }
+    100% { opacity: 0; transform: translate(-50%, -130%) scale(1.15); }
+  }
+  .arena-banner { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0.88); background: rgba(5, 10, 8, 0.95); border: 1.5px solid var(--gold); color: var(--gold); padding: 12px 16px; border-radius: 12px; font-weight: 900; font-size: 0.95rem; letter-spacing: 0.11em; text-align: center; pointer-events: none; z-index: 35; box-shadow: 0 0 28px rgba(255, 212, 71, 0.45); opacity: 0; transition: opacity 0.2s, transform 0.2s; width: 86%; }
+  .arena-banner.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  .arena-banner small { display: block; margin-top: 4px; font-size: 0.68rem; letter-spacing: 0.14em; color: var(--text); font-weight: 700; }
+  .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+  .stat-card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 7px 6px; text-align: center; }
+  .stat-card .hud-val { font-size: 0.9rem; color: var(--text); }
+  .overlay { position: absolute; inset: 0; background: rgba(5, 10, 8, 0.94); backdrop-filter: blur(8px); display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px; text-align: center; z-index: 50; border-radius: 14px; }
+  .overlay.hidden { display: none; }
+  .overlay h2 { font-size: 1.35rem; color: var(--green); letter-spacing: 0.1em; margin-bottom: 8px; }
+  .overlay p { font-size: 0.8rem; color: var(--muted); line-height: 1.45; margin-bottom: 14px; }
+  .legend { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; margin-bottom: 16px; text-align: left; font-size: 0.72rem; }
+  .leg-item { background: rgba(255,255,255,0.04); padding: 6px 8px; border-radius: 8px; display: flex; align-items: center; gap: 6px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .btn-primary { width: 100%; padding: 13px; border: none; border-radius: 12px; background: linear-gradient(90deg, var(--green), var(--cyan)); color: #03140b; font-weight: 900; font-size: 0.95rem; letter-spacing: 0.12em; cursor: pointer; box-shadow: 0 0 20px rgba(0, 255, 102, 0.35); transition: transform 0.15s; }
+  .btn-primary:active { transform: scale(0.97); }
+  .btn-secondary { width: 100%; padding: 11px; margin-top: 8px; border: 1px solid var(--border); border-radius: 12px; background: rgba(255, 255, 255, 0.04); color: var(--text); font-weight: 700; font-size: 0.85rem; letter-spacing: 0.08em; cursor: pointer; }
+  .btn-secondary:active { transform: scale(0.98); }
+  .summary-list { width: 100%; display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+  .sum-row { display: flex; justify-content: space-between; background: rgba(255, 255, 255, 0.04); padding: 8px 12px; border-radius: 8px; font-size: 0.8rem; }
+  .sum-row span:last-child { font-weight: 800; color: var(--cyan); }
+  .demo-tag { font-size: 0.62rem; color: var(--muted); text-align: center; letter-spacing: 0.1em; margin-top: auto; }
+</style>
+</head>
+<body>
+
+<div class="app-container">
+  <header>
+    <div class="logo">X-REFLEX 2.0</div>
+    <div class="subtitle">NEURAL COMBAT PROTOCOL</div>
+  </header>
+
+  <div class="hud-grid">
+    <div class="hud-box"><div class="hud-label">Puntos</div><div class="hud-val val-score" id="hudScore">0</div></div>
+    <div class="hud-box" id="comboBox"><div class="hud-label">Combo</div><div class="hud-val val-combo" id="hudCombo">x1</div></div>
+    <div class="hud-box"><div class="hud-label">Tiempo</div><div class="hud-val val-time" id="hudTime">30.0s</div></div>
+    <div class="hud-box"><div class="hud-label">Récord</div><div class="hud-val val-record" id="hudRecord">0</div></div>
+  </div>
+
+  <div class="status-panel">
+    <div class="mission-row">
+      <span class="mission-title">🎯 Misión: 20 impactos en una partida</span>
+      <span class="mission-status" id="missionText">0 / 20</span>
+    </div>
+    <div class="progress-track"><div class="progress-fill" id="missionBar"></div></div>
+
+    <div class="boss-bar-wrap" id="bossWrap">
+      <div class="boss-header">
+        <span>⚠️ BOSS NEURAL // VIDA</span>
+        <span id="bossHpText">5 / 5 RESTANTES</span>
+      </div>
+      <div class="boss-pips" id="bossPips">
+        <div class="boss-pip"></div><div class="boss-pip"></div><div class="boss-pip"></div><div class="boss-pip"></div><div class="boss-pip"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="arena-wrap" id="arena">
+    <div class="arena-banner" id="arenaBanner"></div>
+
+    <div class="overlay" id="startOverlay">
+      <h2>CALIBRACIÓN NEURAL</h2>
+      <p>Toca los nodos de energía antes de que desaparezcan. Evita los nodos corruptos rojos.</p>
+      <div class="legend">
+        <div class="leg-item"><span class="dot" style="background:var(--green)"></span>Normal: +10 pts</div>
+        <div class="leg-item"><span class="dot" style="background:var(--cyan)"></span>Bonus: +25 pts</div>
+        <div class="leg-item"><span class="dot" style="background:var(--gold)"></span>Especial: +50 pts</div>
+        <div class="leg-item"><span class="dot" style="background:var(--red)"></span>Peligro: -15 pts</div>
+      </div>
+      <button class="btn-primary" id="startBtn">INICIAR SECUENCIA</button>
+    </div>
+
+    <div class="overlay hidden" id="endOverlay">
+      <h2 id="endTitle">SECUENCIA COMPLETADA</h2>
+      <div class="summary-list">
+        <div class="sum-row"><span>Puntuación Obtenida</span><span id="endScore">0</span></div>
+        <div class="sum-row"><span>Récord Personal</span><span id="endRecord" style="color:var(--gold)">0</span></div>
+        <div class="sum-row"><span>Precisión</span><span id="endAcc">--</span></div>
+        <div class="sum-row"><span>Reacción Media</span><span id="endReact">--</span></div>
+        <div class="sum-row"><span>Mejor Combo</span><span id="endCombo">0</span></div>
+        <div class="sum-row"><span>Misión (20 Impactos)</span><span id="endMission">INCOMPLETA</span></div>
+        <div class="sum-row"><span>Recompensa</span><span id="endReward">--</span></div>
+      </div>
+      <button class="btn-primary" id="retryBtn">REINTENTAR</button>
+      <button class="btn-secondary" id="backHubBtn">VOLVER A XINERGY LABS</button>
+    </div>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card"><div class="hud-label">Precisión</div><div class="hud-val" id="statAcc">--</div></div>
+    <div class="stat-card"><div class="hud-label">Reacción</div><div class="hud-val" id="statReact">--</div></div>
+    <div class="stat-card"><div class="hud-label">Mejor Combo</div><div class="hud-val" id="statBestCombo">0</div></div>
+  </div>
+
+  <div class="demo-tag">XINERGY LABS · PRÁCTICA · sin recompensas por ahora</div>
+</div>
+
+<script>
+// X-REFLEX · motor compartido (cliente y servidor). Mismo texto en ambos lados.
+// Dada una semilla, produce siempre la misma línea de tiempo y la misma puntuación.
+function xrRng(seed) {
+  var a = seed >>> 0;
+  return function () {
+    a = (a + 0x6D2B79F5) | 0;
+    var t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+var XR_DURATION = 30000;   // ms de partida
+var XR_BOSS_AT = 15000;    // a partir de aquí aparece el boss
+var XR_MIN_REACTION = 80;  // ms mínimos para un impacto humano
+var XR_LATE_TOL = 0;       // sin margen: el impacto debe llegar antes de que expire
+var XR_MISSION = 20;       // impactos para la misión
+var XR_BOSS_HP = 5;
+
+function xrTimeline(seed) {
+  var rnd = xrRng(seed), out = [], t = 0, id = 0;
+  while (t < XR_DURATION) {
+    var r = rnd(), boss = t >= XR_BOSS_AT, type, life;
+    if (r < 0.18) { type = 'red'; life = 1100; }
+    else if (r < 0.36) { if (boss) { type = 'boss'; life = 980; } else { type = 'gold'; life = 860; } }
+    else if (r < 0.56) { type = 'blue'; life = 950; }
+    else { type = 'green'; life = boss ? 860 : 1050; }
+    var x = rnd(), y = rnd();
+    out.push({ id: id++, t: Math.round(t), type: type, life: life, x: x, y: y });
+    var gap = boss ? 340 + rnd() * 190 : 430 + rnd() * 240;
+    t += gap;
+  }
+  return out;
+}
+
+var XR_POINTS = { green: 10, blue: 25, gold: 50, boss: 50 };
+function xrMult(combo) { return combo >= 10 ? 5 : combo >= 5 ? 3 : combo >= 3 ? 2 : 1; }
+
+// events: [{id, t}] impactos a objetivos · [{tap:true, t}] toques en el vacío
+// Devuelve el resultado que el servidor da por bueno. Ignora cualquier impacto imposible.
+function xrScore(seed, events) {
+  var tl = xrTimeline(seed), byId = {};
+  tl.forEach(function (g) { byId[g.id] = { g: g, state: 'open', exp: g.t + g.life }; });
+  var order = tl.slice().sort(function (a, b) { return (a.t + a.life) - (b.t + b.life) || a.id - b.id; });
+  var ev = (events || []).slice(0, 2000).map(function (e, i) { return { e: e, i: i }; })
+    .sort(function (a, b) { return (a.e.t - b.e.t) || (a.i - b.i); });
+  var score = 0, combo = 0, bestCombo = 0, hits = 0, bossHits = 0, bossDefeated = false, rejected = 0, ptr = 0;
+
+  function expireUntil(limit) {
+    // procesa vencimientos anteriores a 'limit' (instantes pasados sin impacto)
+    while (ptr < order.length) {
+      var g = order[ptr], st = byId[g.id];
+      if (g.t + g.life >= limit) break;
+      ptr++;
+      if (st.state !== 'open') continue;
+      st.state = 'expired';
+      if (g.type !== 'red' && combo > 0) combo = 0;   // objetivo bueno perdido: se rompe el combo
+    }
+  }
+
+  ev.forEach(function (w) {
+    var e = w.e;
+    if (typeof e.t !== 'number' || !isFinite(e.t) || e.t < 0 || e.t > XR_DURATION + 500) { rejected++; return; }
+    expireUntil(e.t);
+    if (e.tap) { if (combo > 0) combo = 0; return; }
+    var st = byId[e.id];
+    if (!st || st.state !== 'open') { rejected++; return; }
+    var g = st.g;
+    if (e.t - g.t < XR_MIN_REACTION) { rejected++; return; }
+    if (e.t >= g.t + g.life) { rejected++; return; }
+    st.state = 'hit';
+    if (g.type === 'red') { score = Math.max(0, score - 15); combo = 0; return; }
+    hits++; combo++; if (combo > bestCombo) bestCombo = combo;
+    var gained = XR_POINTS[g.type] * xrMult(combo);
+    score += gained;
+    if (g.type === 'boss' && !bossDefeated) {
+      bossHits++;
+      if (bossHits >= XR_BOSS_HP) { bossDefeated = true; score += 250; }
+    }
+  });
+  expireUntil(Infinity);
+  return { score: score, hits: hits, bestCombo: bestCombo, missionCompleted: hits >= XR_MISSION,
+    bossDefeated: bossDefeated, rejected: rejected };
+}
+
+
+(function () {
+  const XL_URL = 'https://kigkkjpvtnsjalhvyoaz.supabase.co/functions/v1/xl-api';
+  const XL_KEY = 'sb_publishable_h-D9PMPwgsenp1he3gDPpA_pmJmnfwp';
+  const BEST_KEY = 'xlabs_xreflex_v2_stats';
+
+  if (window.Telegram && window.Telegram.WebApp) { window.Telegram.WebApp.ready(); window.Telegram.WebApp.expand(); }
+
+  const $ = (id) => document.getElementById(id);
+  const arena = $('arena'), startOverlay = $('startOverlay'), endOverlay = $('endOverlay');
+  const arenaBanner = $('arenaBanner');
+  const bossWrap = $('bossWrap'), bossHpText = $('bossHpText');
+  const bossPips = Array.from(document.querySelectorAll('#bossPips .boss-pip'));
+
+  let session = null, tl = [], t0 = 0, running = false, events = [], spawnIdx = 0, live = {}, rafId = 0;
+  let bossShown = false, streak = 0, bestStreak = 0, bossHits = 0, localHitCount = 0, busy = false;
+
+  function initData() {
+    try { return (window.Telegram && Telegram.WebApp && Telegram.WebApp.initData) || ''; } catch (e) { return ''; }
+  }
+  async function xlCall(action, extra) {
+    const body = Object.assign({ action: action, initData: initData() }, extra || {});
+    const res = await fetch(XL_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'apikey': XL_KEY, 'Authorization': 'Bearer ' + XL_KEY },
+      body: JSON.stringify(body)
+    });
+    const data = await res.json().catch(function () { return {}; });
+    if (!res.ok) throw new Error(data.error || ('Error ' + res.status));
+    return data;
+  }
+
+  function banner(html, color, ms) {
+    arenaBanner.innerHTML = html;
+    arenaBanner.style.borderColor = color; arenaBanner.style.color = color;
+    arenaBanner.classList.add('show');
+    clearTimeout(arenaBanner._t);
+    arenaBanner._t = setTimeout(function () { arenaBanner.classList.remove('show'); }, ms || 1200);
+  }
+  function haptic(kind) {
+    try { var h = Telegram.WebApp.HapticFeedback; if (h) kind === 'error' ? h.notificationOccurred('error') : h.impactOccurred('light'); } catch (e) {}
+  }
+  function floatText(x, y, text, color) {
+    const el = document.createElement('div');
+    el.className = 'float-txt'; el.textContent = text;
+    el.style.left = x + '%'; el.style.top = y + '%'; el.style.color = color;
+    arena.appendChild(el); setTimeout(function () { el.remove(); }, 650);
+  }
+
+  function spawn(g) {
+    const el = document.createElement('div');
+    const size = g.type === 'boss' ? 58 : g.type === 'gold' ? 44 : g.type === 'red' ? 48 : 50;
+    const label = { red: '✕', gold: '+50', blue: '+25', boss: 'BOSS', green: '' }[g.type];
+    el.className = 'target t-' + (g.type === 'boss' ? 'boss' : g.type);
+    el.style.width = size + 'px'; el.style.height = size + 'px';
+    el.style.left = (8 + g.x * 84) + '%'; el.style.top = (10 + g.y * 78) + '%';
+    el.textContent = label;
+    el.addEventListener('pointerdown', function (e) {
+      e.preventDefault(); e.stopPropagation();
+      if (!running || !live[g.id]) return;
+      const clk = performance.now() - t0;
+      delete live[g.id]; el.remove();
+      events.push({ id: g.id, t: Math.round(clk) });
+      if (g.type === 'red') { streak = 0; haptic('error'); }
+      else { streak++; bestStreak = Math.max(bestStreak, streak); localHitCount++; haptic('light');
+        if (g.type === 'boss') { bossHits = Math.min(XR_BOSS_HP, bossHits + 1); updateBoss(); } }
+      refreshScore();
+    });
+    arena.appendChild(el);
+    live[g.id] = { g: g, el: el };
+  }
+
+  function expire(id) {
+    const o = live[id]; if (!o) return;
+    o.el.remove(); delete live[id];
+    if (o.g.type !== 'red') streak = 0;
+  }
+
+  function updateBoss() {
+    bossPips.forEach(function (p, i) { p.classList.toggle('hit', i < bossHits); });
+    bossHpText.textContent = bossHits >= XR_BOSS_HP ? '0 / 5 · DERROTADO' : (XR_BOSS_HP - bossHits) + ' / 5 RESTANTES';
+  }
+
+  function refreshScore() {
+    // El marcador usa el mismo motor que el servidor, para que coincida con el resultado final
+    const r = xrScore(session.seed, events);
+    $('hudScore').textContent = r.score;
+    $('hudCombo').textContent = 'x' + xrMult(streak);
+    $('missionText').textContent = Math.min(XR_MISSION, r.hits) + ' / ' + XR_MISSION;
+    $('missionBar').style.width = (Math.min(XR_MISSION, r.hits) / XR_MISSION * 100) + '%';
+  }
+
+  function frame(now) {
+    if (!running) return;
+    const clk = now - t0;
+    while (spawnIdx < tl.length && tl[spawnIdx].t <= clk) { spawn(tl[spawnIdx]); spawnIdx++; }
+    Object.keys(live).forEach(function (id) {
+      const g = live[id].g;
+      if (clk >= g.t + g.life) expire(id);
+    });
+    if (!bossShown && clk >= XR_BOSS_AT) {
+      bossShown = true; bossWrap.classList.add('active'); arena.classList.add('boss-mode');
+      banner('⚠️ BOSS ROUND<small>¡OBJETIVOS DORADOS! 5 IMPACTOS</small>', '#FFD447', 1600);
+    }
+    $('hudTime').textContent = Math.max(0, (XR_DURATION - clk) / 1000).toFixed(1) + 's';
+    if (clk >= XR_DURATION) { finish(); return; }
+    rafId = requestAnimationFrame(frame);
+  }
+
+  async function startGame() {
+    if (busy) return;
+    busy = true;
+    try {
+      const r = await xlCall('xreflex_start');
+      session = r.xreflex;
+    } catch (e) {
+      banner('No se pudo iniciar: ' + e.message, '#FF405C', 2600);
+      busy = false; return;
+    }
+    busy = false;
+    tl = xrTimeline(session.seed);
+    events = []; spawnIdx = 0; live = {}; bossShown = false; streak = 0; bestStreak = 0; bossHits = 0; localHitCount = 0;
+    arena.querySelectorAll('.target,.float-txt').forEach(function (n) { n.remove(); });
+    arena.classList.remove('boss-mode'); bossWrap.classList.remove('active'); updateBoss();
+    startOverlay.classList.add('hidden'); endOverlay.classList.add('hidden');
+    refreshScore();
+    running = true; t0 = performance.now();
+    rafId = requestAnimationFrame(frame);
+  }
+
+  async function finish() {
+    running = false; cancelAnimationFrame(rafId);
+    Object.keys(live).forEach(expire);
+    arena.querySelectorAll('.target').forEach(function (n) { n.remove(); });
+    endOverlay.classList.remove('hidden');
+    $('endTitle').textContent = 'VALIDANDO PARTIDA…';
+    let res = null;
+    try {
+      const r = await xlCall('xreflex_finish', { session_id: session.session_id, events: events });
+      res = r.result || {};
+    } catch (e) { res = { ok: false, reason: 'error', msg: e.message }; }
+    const local = xrScore(session.seed, events);
+    $('endTitle').textContent = res.ok ? 'PARTIDA VALIDADA' : 'PARTIDA NO VALIDADA';
+    $('endScore').textContent = res.ok ? res.score : local.score;
+    if (res.ok) {
+      const best = Math.max(res.score, Number((JSON.parse(localStorage.getItem(BEST_KEY) || '{}').highScore) || 0));
+      try { var st = JSON.parse(localStorage.getItem(BEST_KEY) || '{}'); st.highScore = best; localStorage.setItem(BEST_KEY, JSON.stringify(st)); } catch (e) {}
+      $('hudRecord').textContent = best; $('endRecord').textContent = best;
+    }
+    $('endAcc').textContent = local.hits + ' impactos';
+    $('endReact').textContent = '--';
+    $('endCombo').textContent = res.ok ? res.best_combo : local.bestCombo;
+    $('endMission').textContent = (res.ok ? res.mission : local.missionCompleted) ? 'COMPLETADA ✓' : 'INCOMPLETA';
+    $('endReward').textContent = !res.ok ? reasonText(res.reason)
+      : res.ranked ? ('+' + res.xp + ' XP · +' + res.gen + ' GEN · ranking ' + res.competitive)
+      : 'Práctica: sin XP ni ranking (ya tienes 5 partidas hoy)';
+  }
+
+  function reasonText(r) {
+    return ({ too_early: 'Partida demasiado corta', expired: 'Sesión caducada',
+      session_used: 'Partida ya registrada', session_not_found: 'Sesión no encontrada' })[r] || 'Error al validar';
+  }
+
+  $('startBtn').addEventListener('click', startGame);
+  $('retryBtn').addEventListener('click', startGame);
+  $('backHubBtn').addEventListener('click', function () { location.href = 'app.html'; });
+
+  // toques en el vacío: rompen el combo y cuentan como intento
+  arena.addEventListener('pointerdown', function (e) {
+    if (!running || e.target !== arena) return;
+    events.push({ tap: true, t: Math.round(performance.now() - t0) });
+    streak = 0; refreshScore();
+  });
+
+  try { var st0 = JSON.parse(localStorage.getItem(BEST_KEY) || '{}'); $('hudRecord').textContent = st0.highScore || 0; } catch (e) {}
+})();
+</script>
+</body>
+</html>
