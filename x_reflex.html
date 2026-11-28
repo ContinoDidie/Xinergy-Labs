@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <title>X-REFLEX 2.0 — NEURAL COMBAT | Xinergy Labs</title>
 <style>
@@ -280,18 +281,32 @@ function xrScore(seed, events) {
   let session = null, tl = [], t0 = 0, running = false, events = [], spawnIdx = 0, live = {}, rafId = 0;
   let bossShown = false, streak = 0, bestStreak = 0, bossHits = 0, localHitCount = 0, busy = false;
 
+  // Guarda la sesión que llega en la dirección (la pasa la app), para que siga disponible en la partida
+  try {
+    const hd = new URLSearchParams((location.hash || '').slice(1)).get('tgWebAppData') || '';
+    if (hd) sessionStorage.setItem('xl_init', hd);
+  } catch (e) {}
+  let initSource = 'ninguno';
   function initData() {
-    try { return (window.Telegram && Telegram.WebApp && Telegram.WebApp.initData) || ''; } catch (e) { return ''; }
+    let d = '';
+    try { d = (window.Telegram && Telegram.WebApp && Telegram.WebApp.initData) || ''; } catch (e) {}
+    if (d) { initSource = 'telegram'; return d; }
+    try { d = new URLSearchParams((location.hash || '').slice(1)).get('tgWebAppData') || ''; } catch (e) {}
+    if (d) { initSource = 'direccion'; return d; }
+    try { d = sessionStorage.getItem('xl_init') || ''; } catch (e) {}
+    initSource = d ? 'guardada' : 'ninguno';
+    return d;
   }
   const sb = window.supabase && window.supabase.createClient(XL_URL.replace('/functions/v1/xl-api', ''), XL_KEY);
   async function xlCall(action, extra) {
     if (!sb) throw new Error('No se cargó el cliente de Supabase. Revisa tu conexión.');
+    if (!initData()) throw new Error('Telegram no envió tu sesión. Cierra la MiniApp y ábrela de nuevo desde el bot.');
     const body = Object.assign({ action: action, initData: initData() }, extra || {});
     const r = await sb.functions.invoke('xl-api', { body: body });
     if (r.error) {
-      let m = r.error.message;
-      try { const j = await r.error.context.json(); if (j && j.error) m = j.error; } catch (e) {}
-      throw new Error(m);
+      let m = r.error.message, extra = '';
+      try { const j = await r.error.context.json(); if (j && j.error) m = j.error; if (j && j.reason) extra = ' [' + j.reason + ', ' + (j.length || 0) + ' car., origen: ' + initSource + ']'; } catch (e) {}
+      throw new Error(m + extra);
     }
     return r.data;
   }
