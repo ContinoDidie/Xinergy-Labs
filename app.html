@@ -717,8 +717,7 @@ h1.neon{font-size:clamp(2rem,11vw,2.7rem);line-height:1.04}
 
 
 <nav class="gtabs" id="gameTabs">
-  <button class="gtab" id="tabMatch">MATCH &amp; SYNTH</button>
-  <button class="gtab" id="tabShooter">X-SHOOTER</button>
+  <button class="gtab" id="tabJuegos">JUEGOS</button>
   <button class="gtab" id="tabGenesis">GENESIS</button>
 </nav>
 <div id="gameStage">
@@ -734,6 +733,14 @@ h1.neon{font-size:clamp(2rem,11vw,2.7rem);line-height:1.04}
     <p class="muted">Apunta y dispara fichas de colores: junta 3 o más para explotarlas y suelta las que cuelgan para sumar combos. Tu mejor marca cuenta en el ranking general, con tope de 1.000 puntos. El bote del mes solo usa Match &amp; Synth.</p>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px"><span class="muted">Tu mejor marca: <b id="shBest" style="color:var(--text)">0</b></span><button class="btn-mini" id="shOpen" style="padding:11px 18px">▶ Jugar</button></div>
   </section>
+    <section class="card" id="xrCard" style="display:none">
+      <div class="card-head"><h2>X-REFLEX 2.0</h2><span class="soon-badge">RANKING</span></div>
+      <p class="muted">Reflejos de combate neural, combos y ronda Boss en 30 segundos. Gana XP, ranking y Genesis Energy (5 partidas al día).</p>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-top:12px">
+        <span class="muted">Tu mejor marca: <b id="xrBest" style="color:var(--text)">0</b></span>
+        <button class="btn-mini" id="xrOpen" style="padding:11px 18px">▶ Jugar</button>
+      </div>
+    </section>
 </section>
 <div id="genesisPanel" class="nx-wrap" style="display:none"><div class="nx-app"><div class="nx-heading">
     <h1>GENESIS NEXUS</h1>
@@ -1889,15 +1896,17 @@ h1.neon{font-size:clamp(2rem,11vw,2.7rem);line-height:1.04}
   window.addEventListener('resize',function(){if(modal.style.display!=='none')resize();});
   // ---- Pestañas de juegos: cambian lo que se muestra debajo ----
   function xlShowGame(which){
-    var show={match:'msCard',shooter:'shCard',genesis:'genesisPanel'}[which];
-    ['msCard','shCard','genesisPanel'].forEach(function(id){var el=document.getElementById(id);if(el)el.style.display=(id===show)?'':'none';});
-    ['tabMatch','tabShooter','tabGenesis'].forEach(function(id){var b=document.getElementById(id);if(b)b.classList.toggle('on',id===({match:'tabMatch',shooter:'tabShooter',genesis:'tabGenesis'})[which]);});
+    var show=which==='genesis'?['genesisPanel']:['msCard','shCard','xrCard'];
+    ['msCard','shCard','xrCard','genesisPanel'].forEach(function(id){var el=document.getElementById(id);if(el)el.style.display=show.indexOf(id)>=0?'':'none';});
+    document.getElementById('tabJuegos').classList.toggle('on',which!=='genesis');
+    document.getElementById('tabGenesis').classList.toggle('on',which==='genesis');
     if(which==='genesis'&&window.gnLoad)window.gnLoad();
+    if(which!=='genesis'){var bx=document.getElementById('xrBest');if(bx){try{var raw=localStorage.getItem('xlabs_xreflex_v2_stats');var p=raw?JSON.parse(raw):{};bx.textContent=Number(p.highScore||0).toLocaleString('es-ES');}catch(e){}}}
   }
-  document.getElementById('tabMatch').addEventListener('click',function(){xlShowGame('match');});
-  document.getElementById('tabShooter').addEventListener('click',function(){xlShowGame('shooter');});
+  document.getElementById('tabJuegos').addEventListener('click',function(){xlShowGame('juegos');});
   document.getElementById('tabGenesis').addEventListener('click',function(){xlShowGame('genesis');});
-  xlShowGame('match');
+  document.getElementById('xrOpen').addEventListener('click',function(){location.href='x_reflex.html';});
+  xlShowGame('juegos');
 
   $('runStart').addEventListener('click',start);
   $('runClose').addEventListener('click',closeGame);
