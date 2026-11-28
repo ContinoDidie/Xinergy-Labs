@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <title>X-REFLEX 2.0 — NEURAL COMBAT | Xinergy Labs</title>
 <style>
   :root {
@@ -142,6 +143,7 @@
     <div class="overlay" id="startOverlay">
       <h2>CALIBRACIÓN NEURAL</h2>
       <p>Toca los nodos de energía antes de que desaparezcan. Evita los nodos corruptos rojos.</p>
+      <p id="startMsg" style="color:#FF405C;min-height:1.2em"></p>
       <div class="legend">
         <div class="leg-item"><span class="dot" style="background:var(--green)"></span>Normal: +10 pts</div>
         <div class="leg-item"><span class="dot" style="background:var(--cyan)"></span>Bonus: +25 pts</div>
@@ -281,17 +283,19 @@ function xrScore(seed, events) {
   function initData() {
     try { return (window.Telegram && Telegram.WebApp && Telegram.WebApp.initData) || ''; } catch (e) { return ''; }
   }
+  const sb = window.supabase && window.supabase.createClient(XL_URL.replace('/functions/v1/xl-api', ''), XL_KEY);
   async function xlCall(action, extra) {
+    if (!sb) throw new Error('No se cargó el cliente de Supabase. Revisa tu conexión.');
     const body = Object.assign({ action: action, initData: initData() }, extra || {});
-    const res = await fetch(XL_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'apikey': XL_KEY, 'Authorization': 'Bearer ' + XL_KEY },
-      body: JSON.stringify(body)
-    });
-    const data = await res.json().catch(function () { return {}; });
-    if (!res.ok) throw new Error(data.error || ('Error ' + res.status));
-    return data;
+    const r = await sb.functions.invoke('xl-api', { body: body });
+    if (r.error) {
+      let m = r.error.message;
+      try { const j = await r.error.context.json(); if (j && j.error) m = j.error; } catch (e) {}
+      throw new Error(m);
+    }
+    return r.data;
   }
+  function setMsg(text) { const m = $('startMsg'); if (m) m.textContent = text || ''; }
 
   function banner(html, color, ms) {
     arenaBanner.innerHTML = html;
@@ -372,15 +376,15 @@ function xrScore(seed, events) {
 
   async function startGame() {
     if (busy) return;
-    busy = true;
+    busy = true; setMsg('Conectando…');
     try {
       const r = await xlCall('xreflex_start');
       session = r.xreflex;
     } catch (e) {
-      banner('No se pudo iniciar: ' + e.message, '#FF405C', 2600);
+      setMsg('No se pudo iniciar: ' + e.message);
       busy = false; return;
     }
-    busy = false;
+    busy = false; setMsg('');
     tl = xrTimeline(session.seed);
     events = []; spawnIdx = 0; live = {}; bossShown = false; streak = 0; bestStreak = 0; bossHits = 0; localHitCount = 0;
     arena.querySelectorAll('.target,.float-txt').forEach(function (n) { n.remove(); });
