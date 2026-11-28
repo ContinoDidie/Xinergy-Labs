@@ -1222,8 +1222,30 @@ h1.neon{font-size:clamp(2rem,11vw,2.7rem);line-height:1.04}
   var GN_ROWNAME={energy_extractor:['ENERGY EXTRACTOR','EXTRACTOR DE ENERGÍA'],quantum_reactor:['QUANTUM REACTOR','REACTOR CUÁNTICO'],genesis_overdrive:['GENESIS OVERDRIVE','SOBRECARGA GENESIS'],nexus_core:['NEXUS CORE']};
   function gnFmt(n){return String(Math.round(Number(n||0))).replace(/\B(?=(\d{3})+(?!\d))/g,GN_EN?',':'.');}
   function gnPanel(){return document.getElementById('genesisPanel');}
+  var GN_NODE={'EXTRACTOR':'energy_extractor','REACTOR GENESIS':'genesis_reactor','NÚCLEO CUÁNTICO':'quantum_reactor','SOBRECARGA':'genesis_overdrive'};
+  var GN_NODE_TXT=GN_EN?{'energy_extractor':'Energy Extractor','genesis_reactor':'Genesis Reactor','quantum_reactor':'Quantum Reactor','genesis_overdrive':'Genesis Overdrive'}:{};
+  function gnPaintNodes(g){
+    var p=gnPanel(); if(!p||!g) return;
+    var byId={}; g.machines.forEach(function(m){byId[m.id]=m;});
+    [].slice.call(p.querySelectorAll('.nx-machine-node')).forEach(function(node){
+      var s=node.querySelector('strong'), sm=node.querySelector('small'); if(!s||!sm) return;
+      var key=Object.keys(GN_NODE).filter(function(k){return s.textContent.trim().toUpperCase().indexOf(k)===0;})[0];
+      var m=key?byId[GN_NODE[key]]:null; if(!m) return;
+      if(GN_EN) s.textContent=GN_NODE_TXT[m.id]||s.textContent;
+      if(m.locked){
+        node.classList.add('nx-locked');
+        var pre=m.locked_reason==='rank'?(GN_EN?'REQUIRES ':'REQUIERE ')+m.requires_rank:(GN_EN?'REQUIRES ':'REQUIERE ')+(GN_NODE_TXT[m.requires_machine]||GN_MNAME_ES(m.requires_machine))+' '+(GN_EN?'LEVEL ':'NIVEL ')+m.requires_machine_level;
+        sm.textContent='🔒 '+pre;
+      } else {
+        node.classList.remove('nx-locked');
+        sm.textContent=m.level>0?((GN_EN?'LEVEL 0':'NIVEL 0')+m.level+' · '+(GN_EN?'ACTIVE':'ACTIVO')):(GN_EN?'AVAILABLE':'DISPONIBLE');
+      }
+    });
+  }
+  function GN_MNAME_ES(id){return {energy_extractor:'Extractor de energía',genesis_reactor:'Reactor Genesis',quantum_reactor:'Núcleo cuántico',genesis_overdrive:'Sobrecarga'}[id]||id;}
   function gnPaint(g){
     var p=gnPanel(); if(!p||!g) return;
+    gnPaintNodes(g);
     var q=function(s){return p.querySelectorAll(s);};
     var en=q('.nx-energy-number')[0]; if(en) en.textContent=gnFmt(g.lifetime);
     var prog=q('.nx-progress-info');
