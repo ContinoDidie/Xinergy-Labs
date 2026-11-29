@@ -279,7 +279,7 @@ function xrScore(seed, events) {
   const bossPips = Array.from(document.querySelectorAll('#bossPips .boss-pip'));
 
   let session = null, tl = [], t0 = 0, running = false, events = [], spawnIdx = 0, live = {}, rafId = 0;
-  let bossShown = false, streak = 0, bestStreak = 0, bossHits = 0, localHitCount = 0, busy = false;
+  let bossShown = false, streak = 0, bestStreak = 0, bossHits = 0, localHitCount = 0, localMiss = 0, reactions = [], busy = false;
 
   // Guarda la sesión que llega en la dirección (la pasa la app), para que siga disponible en la partida
   try {
@@ -329,6 +329,40 @@ function xrScore(seed, events) {
     arena.appendChild(el); setTimeout(function () { el.remove(); }, 650);
   }
 
+  // ---------- Sonidos (Web Audio, sin archivos externos) ----------
+  let xAC = null;
+  function xCtx() {
+    try {
+      const C = window.AudioContext || window.webkitAudioContext;
+      if (!C) return null;
+      if (!xAC) xAC = new C();
+      if (xAC.state === 'suspended') xAC.resume();
+      return xAC;
+    } catch (e) { return null; }
+  }
+  // tono con barrido de frecuencia: de f0 a f1 en 'dur' segundos
+  function xTone(f0, f1, dur, type, vol, delay) {
+    const ac = xCtx(); if (!ac) return;
+    const t = ac.currentTime + (delay || 0);
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(f0, t);
+    o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(ac.destination);
+    o.start(t); o.stop(t + dur + 0.03);
+  }
+  // Acierto sobre un objetivo: dos destellos agudos y limpios
+  function sonAcierto() { xTone(760, 1180, 0.09, 'sine', 0.18, 0); xTone(1480, 1760, 0.08, 'sine', 0.12, 0.05); }
+  // Toque fuera de cualquier objetivo: golpe seco y grave
+  function sonFallo() { xTone(190, 110, 0.12, 'triangle', 0.16, 0); }
+  // Nodo rojo (-15 puntos): zumbido descendente, claramente distinto
+  function sonRojo() { xTone(150, 60, 0.30, 'sawtooth', 0.12, 0); xTone(95, 55, 0.30, 'square', 0.07, 0); }
+  // El primer toque del jugador activa el audio (exigido por Android y Telegram)
+  document.addEventListener('pointerdown', function unlock() { xCtx(); document.removeEventListener('pointerdown', unlock); }, true);
+
   function spawn(g) {
     const el = document.createElement('div');
     const size = g.type === 'boss' ? 58 : g.type === 'gold' ? 44 : g.type === 'red' ? 48 : 50;
@@ -343,8 +377,8 @@ function xrScore(seed, events) {
       const clk = performance.now() - t0;
       delete live[g.id]; el.remove();
       events.push({ id: g.id, t: Math.round(clk) });
-      if (g.type === 'red') { streak = 0; haptic('error'); }
-      else { streak++; bestStreak = Math.max(bestStreak, streak); localHitCount++; haptic('light');
+      if (g.type === 'red') { streak = 0; localMiss++; sonRojo(); haptic('error'); }
+      else { sonAcierto(); streak++; bestStreak = Math.max(bestStreak, streak); localHitCount++; reactions.push(Math.max(0, clk - g.t)); haptic('light');
         if (g.type === 'boss') { bossHits = Math.min(XR_BOSS_HP, bossHits + 1); updateBoss(); } }
       refreshScore();
     });
@@ -369,6 +403,10 @@ function xrScore(seed, events) {
     $('hudScore').textContent = r.score;
     $('hudCombo').textContent = 'x' + xrMult(streak);
     $('missionText').textContent = Math.min(XR_MISSION, r.hits) + ' / ' + XR_MISSION;
+    const tries = localHitCount + localMiss;
+    $('statAcc').textContent = tries ? Math.round(100 * localHitCount / tries) + '%' : '--';
+    $('statReact').textContent = reactions.length ? Math.round(reactions.reduce(function (a, b) { return a + b; }, 0) / reactions.length) + ' ms' : '--';
+    $('statBestCombo').textContent = bestStreak;
     $('missionBar').style.width = (Math.min(XR_MISSION, r.hits) / XR_MISSION * 100) + '%';
   }
 
@@ -401,7 +439,7 @@ function xrScore(seed, events) {
     }
     busy = false; setMsg('');
     tl = xrTimeline(session.seed);
-    events = []; spawnIdx = 0; live = {}; bossShown = false; streak = 0; bestStreak = 0; bossHits = 0; localHitCount = 0;
+    events = []; spawnIdx = 0; live = {}; bossShown = false; streak = 0; bestStreak = 0; bossHits = 0; localHitCount = 0; localMiss = 0; reactions = [];
     arena.querySelectorAll('.target,.float-txt').forEach(function (n) { n.remove(); });
     arena.classList.remove('boss-mode'); bossWrap.classList.remove('active'); updateBoss();
     startOverlay.classList.add('hidden'); endOverlay.classList.add('hidden');
@@ -429,8 +467,9 @@ function xrScore(seed, events) {
       try { var st = JSON.parse(localStorage.getItem(BEST_KEY) || '{}'); st.highScore = best; localStorage.setItem(BEST_KEY, JSON.stringify(st)); } catch (e) {}
       $('hudRecord').textContent = best; $('endRecord').textContent = best;
     }
-    $('endAcc').textContent = local.hits + ' impactos';
-    $('endReact').textContent = '--';
+    const endTries = localHitCount + localMiss;
+    $('endAcc').textContent = endTries ? Math.round(100 * localHitCount / endTries) + '%' : '--';
+    $('endReact').textContent = reactions.length ? Math.round(reactions.reduce(function (a, b) { return a + b; }, 0) / reactions.length) + ' ms' : '--';
     $('endCombo').textContent = res.ok ? res.best_combo : local.bestCombo;
     $('endMission').textContent = (res.ok ? res.mission : local.missionCompleted) ? 'COMPLETADA ✓' : 'INCOMPLETA';
     $('endReward').textContent = !res.ok ? reasonText(res.reason)
@@ -451,7 +490,7 @@ function xrScore(seed, events) {
   arena.addEventListener('pointerdown', function (e) {
     if (!running || e.target !== arena) return;
     events.push({ tap: true, t: Math.round(performance.now() - t0) });
-    streak = 0; refreshScore();
+    sonFallo(); streak = 0; localMiss++; refreshScore();
   });
 
   try { var st0 = JSON.parse(localStorage.getItem(BEST_KEY) || '{}'); $('hudRecord').textContent = st0.highScore || 0; } catch (e) {}
