@@ -1905,7 +1905,7 @@ h1.neon{font-size:clamp(2rem,11vw,2.7rem);line-height:1.04}
   }
   document.getElementById('tabJuegos').addEventListener('click',function(){xlShowGame('juegos');});
   document.getElementById('tabGenesis').addEventListener('click',function(){xlShowGame('genesis');});
-  document.getElementById('xrOpen').addEventListener('click',function(){location.href='x_reflex.html';});
+  document.getElementById('xrOpen').addEventListener('click',function(){var d=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)||sessionStorage.getItem('xl_init')||'';location.href='x_reflex.html'+(d?'#tgWebAppData='+encodeURIComponent(d):'');});
   xlShowGame('juegos');
 
   $('runStart').addEventListener('click',start);
