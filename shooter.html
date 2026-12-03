@@ -220,7 +220,7 @@ canvas{display:block}
     });
     return monP;
   }
-  var adsgramOff=false; /* AdsGram primero; Monetag como respaldo */
+  var adsgramOff=true; /* AdsGram desactivado: rechazado por la cláusula 11 · solo Monetag */
   function rewardedAd(onOk0,onFail0){
     var fin=false,why=[],tm=null;
     var onOk=function(){if(fin)return;fin=true;clearTimeout(tm);onOk0();};
@@ -248,7 +248,7 @@ canvas{display:block}
     });
   }
   window.__rewardedAd=rewardedAd;
-  window.__preloadAds=function(){try{loadMonetag().catch(function(){});getAd(function(){});}catch(e){}};
+  window.__preloadAds=function(){try{loadMonetag().catch(function(){});}catch(e){}};
   setTimeout(function(){window.__preloadAds();},1500);
   function showAd(onOk,onFail){ rewardedAd(onOk,onFail); }
   // ===== Campaña del Shooter: 20 niveles con tiros limitados y objetivo =====
@@ -263,31 +263,113 @@ canvas{display:block}
   function goalSMet(){var g=campS.g;return g.t==='score'?score>=g.n:(removedS[g.c]||0)>=g.n;}
   function renderGoalS(){var el=$('goalS');if(!el)return;el.innerHTML=campS?'<b>Nivel '+(campSIdx+1)+'</b> · '+goalSText(campS.g)+' · tiros: <b>'+shotsLeft+'</b>':'Modo libre';}
   window.__xlBombNext=function(){curBomb=true;};
-  function campPlayS(i){campSIdx=i;campS=CAMPS[i];removedS=[0,0,0,0,0];start(campS.rows);shotsLeft=campS.shots;contUsed=false;snap=null;renderGoalS();$('ov').classList.add('hide');}
-  function showLevelsS(){
-    campS=null;renderGoalS();
+  // ---------- BETA TEST: registro de intentos de campaña y panel de resultados ----------
+var BETA_KEY='xl_beta_shooter_v1', betaCur=null, betaVer='shooter-beta-v1';
+function betaLoad(){ try{ return JSON.parse(localStorage.getItem(BETA_KEY)||'[]'); }catch(e){ return []; } }
+function betaSave(a){ try{ localStorage.setItem(BETA_KEY, JSON.stringify(a.slice(-3000))); }catch(e){} }
+function betaOpen(lv){
+  try{
+    betaCloseOpen('abandonada');
+    var n=betaLoad().filter(function(r){return r.nivel===lv;}).length+1;
+    betaCur={version:betaVer, nivel:lv, intento:n, fecha:new Date().toISOString(), resultado:'en_curso', puntuacion:0,
+      disparos_usados:0, disparos_restantes:null, causa_derrota:'', estrellas:0, tiempo_ms:0, _t0:Date.now()};
+  }catch(e){ betaCur=null; }
+}
+function betaEnd(res, stars, causa){
+  try{
+    if(!betaCur||!campS) return;
+    var r=betaCur; r.resultado=res; r.puntuacion=score; r.disparos_restantes=shotsLeft;
+    r.disparos_usados=campS.shots-shotsLeft; r.estrellas=stars||0; r.causa_derrota=causa||'';
+    r.tiempo_ms=Date.now()-r._t0; delete r._t0;
+    var a=betaLoad(); a.push(r); betaSave(a); betaCur=null;
+  }catch(e){ betaCur=null; }
+}
+function betaCloseOpen(motivo){
+  try{
+    if(betaCur && betaCur.resultado==='en_curso'){
+      var r=betaCur; r.resultado=motivo||'abandonada'; r.puntuacion=score; r.disparos_restantes=shotsLeft;
+      r.disparos_usados=campS?campS.shots-shotsLeft:0; r.tiempo_ms=Date.now()-r._t0; delete r._t0;
+      var a=betaLoad(); a.push(r); betaSave(a);
+    }
+  }catch(e){}
+  betaCur=null;
+}
+document.addEventListener('visibilitychange', function(){ if(document.hidden) betaCloseOpen('abandonada'); });
+function betaStats(a){
+  var out=[], lv;
+  for(lv=1; lv<=20; lv++){
+    var R=a.filter(function(r){return r.nivel===lv;}), W=R.filter(function(r){return r.resultado==='victoria';}),
+        L=R.filter(function(r){return r.resultado==='derrota';}), Ab=R.filter(function(r){return r.resultado==='abandonada';});
+    var best=R.reduce(function(m,r){return Math.max(m,r.puntuacion||0);},0);
+    var tm=R.length?Math.round(R.reduce(function(s,r){return s+(r.tiempo_ms||0);},0)/R.length/1000):0;
+    out.push({nivel:lv, intentos:R.length, victorias:W.length, derrotas:L.length, abandonos:Ab.length,
+      exito:(W.length+L.length)?Math.round(100*W.length/(W.length+L.length)):null,
+      mejor:best, tiempo_medio_s:tm});
+  }
+  return out;
+}
+function betaCsv(a){
+  var cols=['version','nivel','intento','fecha','resultado','puntuacion','disparos_usados','disparos_restantes','causa_derrota','estrellas','tiempo_ms'];
+  var esc=function(v){ v=v==null?'':String(v); return /[",\n;]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; };
+  return [cols.join(',')].concat(a.map(function(r){return cols.map(function(c){return esc(r[c]);}).join(',');})).join('\n');
+}
+function betaExport(kind){
+  var a=betaLoad(), txt, name, type;
+  if(kind==='csv'){ txt=betaCsv(a); name='xl_shooter_beta.csv'; type='text/csv'; }
+  else { txt=JSON.stringify({exportado:new Date().toISOString(), version:betaVer, registros:a}, null, 2); name='xl_shooter_beta.json'; type='application/json'; }
+  var out=document.getElementById('betaOut'); if(out){ out.value=txt; out.style.display=''; }
+  try{ var url=URL.createObjectURL(new Blob([txt],{type:type})); var l=document.getElementById('betaDl'); l.href=url; l.download=name; l.textContent='Descargar '+name; l.style.display=''; }catch(e){}
+}
+function showBetaPanel(){
+  var a=betaLoad(), st=betaStats(a), h='';
+  var W=a.filter(function(r){return r.resultado==='victoria';}).length, L=a.filter(function(r){return r.resultado==='derrota';}).length;
+  var sup=st.filter(function(x){return x.victorias>0;}).length;
+  h+='<div class="legal" style="text-align:left;font-size:.74rem">Intentos: <b>'+a.length+'</b> · Victorias: <b>'+W+'</b> · Derrotas: <b>'+L+'</b> · Niveles superados: <b>'+sup+'/20</b></div>';
+  h+='<div style="overflow:auto;max-height:200px;text-align:left;font-size:.68rem;margin-top:6px"><table style="width:100%;border-collapse:collapse"><tr><th>Nivel</th><th>Int.</th><th>Vic.</th><th>Der.</th><th>Éxito</th><th>Mejor</th><th>Seg.</th></tr>';
+  st.forEach(function(x){ h+='<tr><td>'+x.nivel+'</td><td>'+x.intentos+'</td><td>'+x.victorias+'</td><td>'+x.derrotas+'</td><td>'+(x.exito===null?'—':x.exito+'%')+'</td><td>'+x.mejor+'</td><td>'+x.tiempo_medio_s+'</td></tr>'; });
+  h+='</table></div>';
+  h+='<div style="text-align:left;font-size:.68rem;max-height:120px;overflow:auto;margin-top:6px"><b>Historial (últimos 30)</b><br>';
+  a.slice(-30).reverse().forEach(function(r){ h+='N'+r.nivel+' #'+r.intento+' · '+r.resultado+' · '+r.puntuacion+' pts · '+r.disparos_usados+' tiros'+(r.causa_derrota?' · '+r.causa_derrota:'')+' · '+Math.round((r.tiempo_ms||0)/1000)+' s<br>'; });
+  h+='</div>';
+  h+='<div style="display:flex;gap:6px;margin-top:8px"><button class="btn s" id="betaJson">Exportar JSON</button><button class="btn s" id="betaCsv">Exportar CSV</button></div>';
+  h+='<a id="betaDl" style="display:none;font-size:.74rem;color:#9bd" href="#"></a>';
+  h+='<textarea id="betaOut" readonly style="display:none;width:100%;height:90px;font-size:.6rem;margin-top:6px"></textarea>';
+  h+='<div style="display:flex;gap:6px;margin-top:6px"><button class="btn s" id="betaClear">Borrar resultados</button><button class="btn p" id="betaBack">Volver a niveles</button></div>';
+  document.getElementById('ovT').textContent='BETA TEST RESULTS';
+  document.getElementById('ovI').textContent='Solo campaña. Las partidas libres no se registran.';
+  document.getElementById('ovS').innerHTML=h;
+  document.getElementById('ov').classList.remove('hide');
+}
+document.addEventListener('click', function(e){
+  var t=e.target; if(!t||!t.id) return;
+  if(t.id==='betaBtn'){ showBetaPanel(); }
+  else if(t.id==='betaJson'){ betaExport('json'); }
+  else if(t.id==='betaCsv'){ betaExport('csv'); }
+  else if(t.id==='betaBack'){ showLevelsS(); }
+  else if(t.id==='betaClear'){ if(confirm('¿Borrar todos los resultados de la beta?')){ betaSave([]); showBetaPanel(); } }
+});
+
+function campPlayS(i){campSIdx=i;campS=CAMPS[i];removedS=[0,0,0,0,0];betaOpen(i+1);start(campS.rows);shotsLeft=campS.shots;contUsed=false;snap=null;renderGoalS();$('ov').classList.add('hide');}
+  function showLevelsS(){ betaCloseOpen('abandonada'); campS=null;renderGoalS();
     var h='';for(var i=0;i<CAMPS.length;i++){var ok=campSUnlocked(i),st=campSStars(i);
       h+='<button class="lvb" '+(ok?'':'disabled')+' data-ls="'+i+'">'+(i+1)+'<small>'+(ok?(st?new Array(st+1).join('⭐'):'—'):'🔒')+'</small></button>';}
     $('ovT').textContent='NIVELES';$('ovI').textContent='Supera un nivel para desbloquear el siguiente.';
-    $('ovS').innerHTML='<div class="lvgrid">'+h+'</div><button class="btn s" id="lvFree" style="margin-top:6px">Modo libre</button>';
-    $('ov').classList.remove('hide');
-  }
+    $('ovS').innerHTML='<div class="lvgrid">'+h+'</div><button class="btn s" id="lvFree" style="margin-top:6px">Modo libre</button> <button class="btn s" id="betaBtn" style="margin-top:6px">BETA TEST RESULTS</button>'; $('ov').classList.remove('hide'); }
   function campSWin(){
     state='over';bullet=null;beep(520,.2,'triangle',.06);
     var r=shotsLeft/campS.shots,stars=r>=0.5?3:r>=0.3?2:1;
     var s=campSSave().s;if((s[campSIdx]||0)<stars)s[campSIdx]=stars;
     try{localStorage.setItem(CSAVE,JSON.stringify({s:s}));}catch(e){}
-    var last=campSIdx>=19;
+    betaEnd('victoria',stars,''); var last=campSIdx>=19;
     $('ovT').textContent='NIVEL '+(campSIdx+1)+' SUPERADO';
     $('ovI').textContent=new Array(stars+1).join('⭐')+' · '+(last?'¡Campaña completada!':'Siguiente nivel desbloqueado');
     $('ovS').innerHTML='<div class="big">'+score+'</div>'+(last?'<button class="btn p" id="lvList">Volver a niveles</button>':'<button class="btn p" id="lvNext">Siguiente nivel</button><button class="btn s" id="lvList">Niveles</button>');
     $('ov').classList.remove('hide');
   }
-  function campSLose(){
-    state='over';bullet=null;beep(110,.4,'sawtooth',.06);
+  function campSLose(){ state='over';bullet=null;beep(110,.4,'sawtooth',.06); betaEnd('derrota',0,shotsLeft<=0?'sin_tiros':'desbordado');
     $('ovT').textContent='NIVEL NO SUPERADO';
     $('ovI').textContent='Te faltó: '+goalSText(campS.g)+'.';
-    $('ovS').innerHTML=(snap&&!contUsed?'<button class="btn ad" id="adCont">▶ Ver anuncio: una oportunidad más</button>':'')+'<button class="btn p" id="lvRetry">Reintentar nivel</button><button class="btn s" id="lvList">Niveles</button><p id="adMsg" style="font-size:.74rem;color:#9bacc4;min-height:1.2em"></p>';
+    $('ovS').innerHTML='<button class="btn p" id="lvRetry">Reintentar nivel</button><button class="btn s" id="lvList">Niveles</button><p id="adMsg" style="font-size:.74rem;color:#9bacc4;min-height:1.2em"></p>';
     $('ov').classList.remove('hide');
   }
   function offerStart(){
