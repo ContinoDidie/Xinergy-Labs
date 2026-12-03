@@ -217,7 +217,7 @@ b{font-family:var(--head)}
     });
     return monP;
   }
-  var adsgramOff=false; /* AdsGram primero; Monetag como respaldo */
+  var adsgramOff=true; /* AdsGram desactivado: rechazado por la cláusula 11 · solo Monetag */
   function rewardedAd(onOk0,onFail0){
     var fin=false,why=[],tm=null;
     var onOk=function(){if(fin)return;fin=true;clearTimeout(tm);onOk0();};
@@ -246,7 +246,7 @@ b{font-family:var(--head)}
   }
   window.__rewardedAd=rewardedAd;
   window.__flushNow=flushScore;
-  window.__preloadAds=function(){try{loadMonetag().catch(function(){});getAd(function(){});}catch(e){}};
+  window.__preloadAds=function(){try{loadMonetag().catch(function(){});}catch(e){}};
   var adBusy=false;
   function watchAd(){
     if(adsLeft<1)return;
@@ -289,7 +289,26 @@ b{font-family:var(--head)}
   window.addEventListener('pointerup',end);window.addEventListener('pointercancel',end);
 
   function popScore(n,p){var br=bd.getBoundingClientRect(),e=el(p.r,p.c);if(!e)return;var r=e.getBoundingClientRect(),d=document.createElement('div');d.className='fs';d.textContent='+'+n;d.style.left=(r.left+r.width/2-br.left-14)+'px';d.style.top=(r.top-br.top)+'px';bd.appendChild(d);setTimeout(function(){d.remove()},850);}
-  function commit(){
+  // Bomba (solo campaña, desde el nivel 2): al cerrar un grupo destruye las fichas que rodean su última ficha.
+var BOMB_ONCE={2:1,5:1,8:1,11:1,13:1,17:1}; var bombUses=0;
+function bombFx(p, sl, spawnPos){
+  var skip={}; sl.forEach(function(q){skip[q.r+','+q.c]=1;}); if(spawnPos) skip[spawnPos.r+','+spawnPos.c]=1;
+  var hit=[];
+  for(var dr=-1;dr<=1;dr++) for(var dc=-1;dc<=1;dc++){
+    if(!dr&&!dc) continue;
+    var r=p.r+dr, c=p.c+dc;
+    if(r<0||r>=N||c<0||c>=N) continue;
+    if(board[r][c]===null||board[r][c]==='xl'||skip[r+','+c]) continue;
+    hit.push({r:r,c:c,t:board[r][c]});
+  }
+  if(!hit.length) return;
+  if(BOMB_ONCE[campIdx] && bombUses>=1) return;
+  bombUses++;
+  hit.forEach(function(h){ board[h.r][h.c]=null; });
+  say('💣 <strong>¡Bomba!</strong> Destruyó '+hit.length+' fichas alrededor.');
+  boomAt(p.r,p.c,true);
+}
+function commit(){
     var t=tp(path[0]),n=path.length,sl=path.map(function(q){return{r:q.r,c:q.c}}),lastPos=sl[sl.length-1],g=0,spawn=0,m='',i,spawnPos=null;
     log.push({t:t,p:sl.map(function(q){return[q.r,q.c]})});moves--;
     if(t==='xl'){coins+=n*mult;px+=n;g=n*20;var c2=Math.floor(px/10);px%=10;if(c2>0){cry+=c2;g+=c2*300;m='💎 <strong>¡CRISTAL!</strong> Reuniste 10 fichas XL.';}else m='Recolectaste <strong>'+n+' fichas XL</strong> ('+px+'/10 para un cristal).';}
@@ -298,7 +317,7 @@ b{font-family:var(--head)}
     if(spawn>0){var k=Math.min(spawn,sl.length);for(i=0;i<k;i++){var cp=sl.pop();board[cp.r][cp.c]='xl';spawnPos=cp;}g+=k*50;m='✨ <strong>¡'+(k>1?'Nacieron '+k+' fichas XL':'Nació una ficha XL')+'!</strong> Conéctala con otras XL.';}
     g*=mult;score+=g;say(m);popScore(g,lastPos);
     removed[t]=(removed[t]||0)+sl.length;
-    sl.forEach(function(q){board[q.r][q.c]=null;});clearSel();gravity();hud();
+    sl.forEach(function(q){board[q.r][q.c]=null;}); if(camp&&campIdx>=1) bombFx(lastPos, sl, spawnPos);clearSel();gravity();hud();
     if(spawnPos)boomAt(spawnPos.r,spawnPos.c,true);else if(n>=5)boomAt(lastPos.r,lastPos.c,false);
     if(camp){if(goalMet()){campWin();return;}if(moves<=0){campLose();return;}renderGoal();}
     else if(moves<=0)finish();
@@ -313,7 +332,7 @@ b{font-family:var(--head)}
     $('info').innerHTML='XL: <b>'+coins+'</b> · Cristales: <b>'+cry+'</b> · Mejor: <b>'+best+'</b>';$('ui').classList.add('show');adUi();
     clearTimeout(flushT);var rm2=$('rankMsg');if(GAME){if(rm2)rm2.textContent='Se guardará en el ranking en unos segundos…';}else if(rm2)rm2.textContent=initStr()?'Esta partida no cuenta para el ranking.':'Modo práctica: no cuenta para el ranking.';
   }
-  function start(seed){mult=1;try{$('multTag').textContent='';}catch(e){}var bt=$('boot');if(bt&&bt.parentNode)bt.parentNode.removeChild(bt);
+  function start(seed){ bombUses=0;mult=1;try{$('multTag').textContent='';}catch(e){}var bt=$('boot');if(bt&&bt.parentNode)bt.parentNode.removeChild(bt);
     rnd=mk(seed!=null?seed:(Date.now()&0x7fffffff));board=[];for(var r=0;r<N;r++){board[r]=[];for(var c=0;c<N;c++)board[r][c]=pick();}
     adsLeft=2;moves=MAXM;coins=0;cry=0;pb=0;pe=0;px=0;score=0;log=[];over=false;drag=false;$('ui').classList.remove('show');$('pz').classList.remove('show');clearSel();render();ensureMove();hud();skillUi();adUi();
     say('Conecta <strong>3 o más</strong> fichas iguales, también en diagonal.<br>10 básicas o 5 energy = 1 XL · 10 XL = 1 cristal.');
@@ -339,9 +358,9 @@ b{font-family:var(--head)}
   // ===== Campaña: 20 niveles con objetivo y estrellas =====
   var camp=null,campIdx=0,removed={},campAfter='';
   var LEVELS=[
-    {m:25,g:{t:'coins',n:12}},{m:25,g:{t:'coins',n:16}},{m:25,g:{t:'remove',c:'weight',n:15}},{m:28,g:{t:'crystals',n:1}},
-    {m:25,g:{t:'score',n:1500}},{m:25,g:{t:'remove',c:'shaker',n:18}},{m:25,g:{t:'coins',n:22}},{m:28,g:{t:'crystals',n:2}},
-    {m:25,g:{t:'remove',c:'battery',n:15}},{m:26,g:{t:'score',n:3000}},{m:25,g:{t:'coins',n:26}},{m:25,g:{t:'remove',c:'gloves',n:20}},
+    {m:25,g:{t:'coins',n:12}},{m:25,g:{t:'coins',n:16}},{m:25,g:{t:'remove',c:'weight',n:18}},{m:28,g:{t:'crystals',n:1}},
+    {m:25,g:{t:'score',n:1500}},{m:25,g:{t:'remove',c:'shaker',n:22}},{m:25,g:{t:'coins',n:22}},{m:28,g:{t:'crystals',n:2}},
+    {m:25,g:{t:'remove',c:'battery',n:18}},{m:26,g:{t:'score',n:3000}},{m:25,g:{t:'coins',n:26}},{m:25,g:{t:'remove',c:'gloves',n:20}},
     {m:26,g:{t:'crystals',n:2}},{m:25,g:{t:'remove',c:'creatine',n:20}},{m:25,g:{t:'score',n:4500}},{m:25,g:{t:'coins',n:30}},
     {m:24,g:{t:'crystals',n:3}},{m:25,g:{t:'remove',c:'weight',n:24}},{m:24,g:{t:'score',n:6000}},{m:25,g:{t:'crystals',n:4}}
   ];
