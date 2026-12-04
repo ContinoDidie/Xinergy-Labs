@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<title>X-MEMORY · Xinergy Labs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{ --bg:#05070b; --panel:rgba(16,22,31,.78); --line:rgba(255,255,255,.09); --green:#00ff66; --cyan:#00e5ff; --purple:#9d00ff; --gold:#ffd447; --red:#ff405c; --text:#f4f7fa; --muted:#9aa8b6; --head:'Chakra Petch','Segoe UI',system-ui,sans-serif; --body:'Manrope','Segoe UI',system-ui,sans-serif; }
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+body{background:var(--bg);color:var(--text);font-family:var(--body);min-height:100vh;display:flex;justify-content:center;overflow-x:hidden;
+ background-image:radial-gradient(60% 35% at 85% 0%,rgba(157,0,255,.2),transparent),radial-gradient(50% 35% at 0% 40%,rgba(0,229,255,.1),transparent),linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);background-size:auto,auto,40px 40px,40px 40px}
+.app{width:100%;max-width:390px;padding:14px 14px calc(18px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:12px;position:relative}
+header{text-align:center;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.logo{font-family:var(--head);font-weight:700;font-size:1.7rem;letter-spacing:.14em}
+.logo span{text-shadow:0 0 12px currentColor}
+.sub{font-family:var(--head);font-size:.7rem;letter-spacing:.3em;color:var(--cyan);margin-top:2px}
+.hud{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:8px 4px;text-align:center;backdrop-filter:blur(10px)}
+.lbl{font-family:var(--head);font-size:.6rem;letter-spacing:.1em;color:var(--muted);text-transform:uppercase}
+.val{font-family:var(--head);font-weight:700;font-size:1.1rem;margin-top:2px;font-variant-numeric:tabular-nums}
+.v-r{color:var(--cyan)} .v-p{color:var(--green)} .v-b{color:var(--gold)} .v-t{color:var(--text)}
+.status{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px;text-align:center;font-family:var(--head);font-size:.82rem;letter-spacing:.08em}
+.status.go{color:var(--green);text-shadow:0 0 10px var(--glow)}
+.timer{height:6px;background:rgba(255,255,255,.08);border-radius:99px;overflow:hidden;margin-top:8px}
+.timer span{display:block;height:100%;width:0%;background:linear-gradient(90deg,var(--green),var(--cyan));transition:width .1s linear}
+.board-wrap{position:relative;background:radial-gradient(circle at center,rgba(0,255,102,.05),rgba(5,7,11,.95));border:1.5px solid rgba(0,255,102,.2);border-radius:20px;padding:14px;box-shadow:inset 0 0 25px rgba(0,0,0,.8)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tile{aspect-ratio:1/1;border-radius:16px;border:1.5px solid var(--line);background:rgba(255,255,255,.03);cursor:pointer;transition:transform .08s,box-shadow .15s,background .15s;position:relative}
+.tile:active{transform:scale(.96)}
+.tile.lit{background:var(--c);border-color:var(--c);box-shadow:0 0 22px var(--c),inset 0 0 14px rgba(255,255,255,.35)}
+.tile.ok{box-shadow:0 0 14px var(--green)}
+.tile.bad{background:var(--red);border-color:var(--red);box-shadow:0 0 18px var(--red)}
+.tile.locked{pointer-events:none;opacity:.55}
+.btn{width:100%;padding:13px;border-radius:14px;border:1px solid var(--green);background:rgba(0,255,102,.1);color:var(--green);font-family:var(--head);font-weight:700;font-size:.92rem;letter-spacing:.12em;cursor:pointer;box-shadow:0 0 18px rgba(0,255,102,.2)}
+.btn:active{transform:scale(.98)}
+.btn.sec{border-color:var(--line);background:rgba(255,255,255,.04);color:var(--text);box-shadow:none}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:8px}
+.row .btn{flex:1}
+.note{font-size:.7rem;color:var(--muted);text-align:center;line-height:1.4}
+.overlay{position:absolute;inset:0;background:rgba(5,7,11,.94);backdrop-filter:blur(8px);border-radius:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:18px;text-align:center;z-index:5}
+.overlay.hide{display:none}
+.overlay h2{font-family:var(--head);color:var(--green);letter-spacing:.1em;font-size:1.25rem}
+.overlay p{color:var(--muted);font-size:.8rem;line-height:1.45}
+.sumrow{display:flex;justify-content:space-between;width:100%;background:rgba(255,255,255,.04);padding:8px 12px;border-radius:10px;font-size:.8rem}
+.sumrow b{color:var(--cyan);font-family:var(--head)}
+.banner{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(5,7,11,.95);border:1.5px solid var(--gold);color:var(--gold);padding:10px 14px;border-radius:12px;font-family:var(--head);letter-spacing:.1em;font-size:.85rem;opacity:0;pointer-events:none;transition:opacity .2s;z-index:4}
+.banner.show{opacity:1}
+footer{font-family:var(--head);font-size:.62rem;letter-spacing:.14em;color:var(--muted);text-align:center;margin-top:4px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="logo"><span style="color:#00ff66">X</span><span style="color:#00e5ff">-</span><span style="color:#00e5ff">M</span><span style="color:#2f9bff">E</span><span style="color:#4f7bff">M</span><span style="color:#9d00ff">O</span><span style="color:#c44dff">R</span><span style="color:#ff4fa0">Y</span></div>
+    <div class="sub">NEURAL RECALL</div>
+  </header>
+
+  <div class="hud">
+    <div class="box"><div class="lbl">Ronda</div><div class="val v-r" id="hRonda">0</div></div>
+    <div class="box"><div class="lbl">Puntos</div><div class="val v-p" id="hPts">0</div></div>
+    <div class="box"><div class="lbl">Récord</div><div class="val v-b" id="hRec">0</div></div>
+    <div class="box"><div class="lbl">Misión</div><div class="val v-t" id="hMis">0/8</div></div>
+  </div>
+
+  <div class="status" id="status">Pulsa EMPEZAR para observar la secuencia</div>
+  <div class="timer"><span id="timerBar"></span></div>
+
+  <div class="board-wrap">
+    <div class="grid" id="grid"></div>
+    <div class="overlay" id="startOv">
+      <h2>CALIBRACIÓN NEURAL</h2>
+      <p>Observa las casillas que se iluminan y repítelas en el mismo orden. Cada ronda añade una casilla. Tienes 3 segundos por casilla. Un solo error termina la partida.</p>
+      <button class="btn" id="startBtn">EMPEZAR PRÁCTICA</button>
+      <button class="btn sec" id="dailyBtn">DESAFÍO DIARIO</button>
+      <p class="note" id="dailyNote">Desafío diario: misma secuencia para todos. Cuenta para el ranking del día.</p>
+    </div>
+    <div class="overlay hide" id="endOv">
+      <h2>SECUENCIA ROTA</h2>
+      <div class="sumrow"><span>Rondas superadas</span><b id="eRonda">0</b></div>
+      <div class="sumrow"><span>Puntos</span><b id="ePts">0</b></div>
+      <div class="sumrow"><span>Misión (ronda 8)</span><b id="eMis">INCOMPLETA</b></div>
+      <div class="sumrow"><span>Motivo</span><b id="eMotivo">—</b></div>
+      <div class="sumrow"><span>Recompensa</span><b id="eRew">—</b></div>
+      <button class="btn" id="retryBtn">REINTENTAR</button>
+      <button class="btn sec" id="backBtn">VOLVER A XINERGY LABS</button>
+    </div>
+    <div class="banner" id="banner"></div>
+  </div>
+
+  <div class="row">
+    <div class="box" style="flex:1"><div class="lbl">Precisión</div><div class="val" id="sAcc">--</div></div>
+    <div class="box" style="flex:1"><div class="lbl">Mejor ronda</div><div class="val" id="sBest">0</div></div>
+  </div>
+
+  <footer>XINERGY LABS · X-MEMORY · PRÁCTICA</footer>
+</div>
+
+<script>
+(function(){
+  // ---- motor (mismo texto que xm_engine.js) ----
+  var XM_TILES=9, XM_TIMEOUT=3000, XM_MIN_REACTION=80, XM_MISSION_ROUNDS=8;
+  function xmRng(seed){ var a=seed>>>0; return function(){ a=(a+0x6D2B79F5)|0; var t=Math.imul(a^(a>>>15),1|a); t=(t+Math.imul(t^(t>>>7),61|t))^t; return ((t^(t>>>14))>>>0)/4294967296; }; }
+  function xmSequence(seed,rounds){ var rnd=xmRng(seed),seq=[]; for(var i=0;i<rounds;i++) seq.push(Math.floor(rnd()*XM_TILES)); return seq; }
+  function xmRoundPoints(r){ return 10+2*r; }
+
+  var COLORS=['#00ff66','#00e5ff','#9d00ff','#ffd447','#ff405c','#00ff66','#00e5ff','#9d00ff','#ffd447'];
+  var grid=document.getElementById('grid'), tiles=[];
+  var $=function(id){return document.getElementById(id);};
+  for(var i=0;i<9;i++){ (function(i){ var d=document.createElement('div'); d.className='tile'; d.style.setProperty('--c',COLORS[i]); d.addEventListener('pointerdown',function(e){ e.preventDefault(); tap(i); }); grid.appendChild(d); tiles.push(d); })(i); }
+
+  var seed=0, seq=[], round=0, rounds=[], cur=[], phase='idle', timerRaf=0, tStart=0, lastT=0, best=0, playTok=0;
+  var mode='practice', sessionId=null;
+  var XL_URL='https://kigkkjpvtnsjalhvyoaz.supabase.co/functions/v1/xl-api', XL_KEY='sb_publishable_h-D9PMPwgsenp1he3gDPpA_pmJmnfwp';
+  var sb=window.supabase&&window.supabase.createClient(XL_URL.replace('/functions/v1/xl-api',''),XL_KEY);
+  var initSource='ninguno';
+  function initData(){
+    var d=''; try{ d=(window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData)||''; }catch(e){}
+    if(d){ initSource='telegram'; return d; }
+    try{ d=new URLSearchParams((location.hash||'').slice(1)).get('tgWebAppData')||''; }catch(e){}
+    if(d){ initSource='direccion'; return d; }
+    try{ d=sessionStorage.getItem('xl_init')||''; }catch(e){}
+    initSource=d?'guardada':'ninguno'; return d;
+  }
+  if(location.hash){ try{ var hd=new URLSearchParams(location.hash.slice(1)).get('tgWebAppData'); if(hd) sessionStorage.setItem('xl_init',hd); }catch(e){} }
+  async function xlCall(action, extra){
+    if(!sb) throw new Error('No se cargó el cliente de Supabase.');
+    if(!initData()) throw new Error('Telegram no envió tu sesión. Abre la MiniApp desde el bot.');
+    var body=Object.assign({action:action, initData:initData()}, extra||{});
+    var r=await sb.functions.invoke('xl-api',{body:body});
+    if(r.error){ var m=r.error.message; try{ var j=await r.error.context.json(); if(j&&j.error) m=j.error; if(j&&j.reason) m+=' ['+j.reason+']'; }catch(e){} throw new Error(m); }
+    return r.data;
+  }
+  var totalTaps=0, okTaps=0;
+
+  // ---- sonido (Web Audio, sin archivos) ----
+  var AC=null;
+  function ctx(){ try{ var C=window.AudioContext||window.webkitAudioContext; if(!C) return null; if(!AC) AC=new C(); if(AC.state==='suspended') AC.resume(); return AC; }catch(e){ return null; } }
+  function tone(f,dur,type,vol,delay){ var ac=ctx(); if(!ac) return; var t=ac.currentTime+(delay||0); var o=ac.createOscillator(), g=ac.createGain(); o.type=type; o.frequency.setValueAtTime(f,t); g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(vol,t+0.012); g.gain.exponentialRampToValueAtTime(0.0001,t+dur); o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t+dur+0.03); }
+  var NOTES=[523,587,659,698,784,880,988,1047,1175];
+  function sonCasilla(i){ tone(NOTES[i],0.22,'sine',0.16,0); }
+  function sonError(){ tone(180,0.25,'sawtooth',0.14,0); tone(120,0.3,'square',0.07,0.02); }
+  document.addEventListener('pointerdown',function u(){ ctx(); document.removeEventListener('pointerdown',u,true); },true);
+
+  function light(i,ms){ tiles[i].classList.add('lit'); sonCasilla(i); setTimeout(function(){ tiles[i].classList.remove('lit'); },ms); }
+  function banner(t,ms){ var b=$('banner'); b.textContent=t; b.classList.add('show'); clearTimeout(banner._t); banner._t=setTimeout(function(){ b.classList.remove('show'); },ms||900); }
+  function setStatus(t,go){ var s=$('status'); s.textContent=t; s.className='status'+(go?' go':''); }
+  function haptic(k){ try{ var h=Telegram.WebApp.HapticFeedback; if(h) k==='error'?h.notificationOccurred('error'):h.impactOccurred('light'); }catch(e){} }
+  function locked(on){ tiles.forEach(function(t){ t.classList.toggle('locked',on); }); }
+
+  function newRound(){
+    round++; cur=[]; phase='show';
+    $('hRonda').textContent=round;
+    $('hMis').textContent=Math.min(round,XM_MISSION_ROUNDS)+'/'+XM_MISSION_ROUNDS;
+    setStatus('Observa la secuencia…',false);
+    locked(true);
+    var tok=++playTok, k=0;
+    function step(){
+      if(tok!==playTok||phase!=='show') return;
+      if(k<round){ light(seq[k],520); k++; setTimeout(step,760); }
+      else { phase='input'; locked(false); startTimer(); setStatus('Tu turno: repite la secuencia',true); }
+    }
+    setTimeout(step,500);
+  }
+
+  function startTimer(){
+    tStart=performance.now(); lastT=tStart; var bar=$('timerBar');
+    cancelAnimationFrame(timerRaf);
+    (function tick(now){
+      if(phase!=='input') return;
+      var elapsed=now-lastT;
+      bar.style.width=Math.max(0,100-100*elapsed/XM_TIMEOUT)+'%';
+      if(elapsed>=XM_TIMEOUT){ bar.style.width='0%'; fail('tiempo'); return; }
+      timerRaf=requestAnimationFrame(tick);
+    })(performance.now());
+  }
+
+  function tap(i){
+    if(phase!=='input') return;
+    var now=performance.now(), t=Math.round(now-tStart), gap=now-lastT;
+    if(gap<XM_MIN_REACTION) return;            // toque imposible: se ignora
+    totalTaps++;
+    cur.push({tile:i,t:t});
+    lastT=now; $('timerBar').style.width='100%';
+    sonCasilla(i);
+    var k=cur.length-1;
+    if(i!==seq[k]){ tiles[i].classList.add('bad'); setTimeout(function(){ tiles[i].classList.remove('bad'); },400); fail('error'); return; }
+    okTaps++; tiles[i].classList.add('ok'); setTimeout(function(){ tiles[i].classList.remove('ok'); },220);
+    if(cur.length===round){
+      cancelAnimationFrame(timerRaf); phase='between';
+      var pts=xmRoundPoints(round); score+=pts; $('hPts').textContent=score;
+      banner('+'+pts+' · RONDA '+round,800);
+      rounds.push({inputs:cur.slice()});
+      setTimeout(function(){ if(phase==='between'){ newRound(); } },1000);
+    }
+  }
+
+  var score=0;
+  function fail(motivo){
+    cancelAnimationFrame(timerRaf); phase='over'; locked(true); sonError(); haptic('error');
+    if(cur.length) rounds.push({inputs:cur.slice()});
+    var completed=round-1;
+    if(motivo==='tiempo') { $('eMotivo').textContent='Se agotó el tiempo'; }
+    else { $('eMotivo').textContent='Casilla equivocada'; }
+    $('eRonda').textContent=completed; $('ePts').textContent=score;
+    $('eMis').textContent=completed>=XM_MISSION_ROUNDS?'COMPLETADA ✓':'INCOMPLETA';
+    $('eMis').style.color=completed>=XM_MISSION_ROUNDS?'var(--green)':'var(--red)';
+    if(completed>best){ best=completed; $('sBest').textContent=best; try{ localStorage.setItem('xlabs_xmemory_best',String(best)); }catch(e){} }
+    $('sAcc').textContent=totalTaps?Math.round(100*okTaps/totalTaps)+'%':'--';
+    $('eRew').textContent=mode==='daily'?'Validando…':'Práctica · sin recompensa';
+    if(mode==='daily'){ sendFinish(); }
+    setTimeout(function(){ $('endOv').classList.remove('hide'); },350);
+  }
+  async function sendFinish(){
+    try{
+      var r=await xlCall('xmemory_finish',{session_id:sessionId, rounds:rounds});
+      var res=r.result||{};
+      if(!res.ok){ $('eRew').textContent='No validado: '+(res.reason||'error'); return; }
+      $('ePts').textContent=res.score; $('eRonda').textContent=res.rounds;
+      $('eRew').textContent=res.ranked?('+'+res.xp+' XP · +'+res.gen+' GEN'):'Práctica: sin XP ni ranking hoy';
+    }catch(e){ $('eRew').textContent='No validado: '+e.message; }
+  }
+
+  async function startDaily(){
+    $('dailyNote').textContent='Conectando…';
+    try{
+      var r=await xlCall('xmemory_start');
+      var x=r.xmemory||{};
+      seed=Number(x.seed); sessionId=x.session_id; mode='daily';
+      seq=xmSequence(seed,40);
+      $('dailyNote').textContent='';
+    }catch(e){ $('dailyNote').textContent='No se pudo iniciar: '+e.message; return; }
+    round=0; rounds=[]; score=0; totalTaps=0; okTaps=0;
+    $('hPts').textContent=0; $('sAcc').textContent='--';
+    $('startOv').classList.add('hide'); $('endOv').classList.add('hide');
+    newRound();
+  }
+  function startPractice(){
+    mode='practice'; sessionId=null;
+    seed=Math.floor(Math.random()*4294967296);
+    seq=xmSequence(seed,40);
+    round=0; rounds=[]; score=0; totalTaps=0; okTaps=0; $('hPts').textContent=0; $('sAcc').textContent='--';
+    $('startOv').classList.add('hide'); $('endOv').classList.add('hide');
+    newRound();
+  }
+  $('startBtn').addEventListener('click',startPractice);
+  $('retryBtn').addEventListener('click',function(){ if(mode==='daily') startDaily(); else startPractice(); });
+  $('backBtn').addEventListener('click',function(){ location.href='app.html'; });
+  $('dailyBtn').addEventListener('click',startDaily);
+
+  try{ best=Number(localStorage.getItem('xlabs_xmemory_best')||0); $('sBest').textContent=best; $('hRec').textContent=best; }catch(e){}
+})();
+</script>
+</body>
+</html>
